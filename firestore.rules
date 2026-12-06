@@ -1,0 +1,313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && isValidId(uid) && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasValidTimestampsOnCreate(data) {
+      return data.createdAt == request.time && data.updatedAt == request.time;
+    }
+
+    function hasValidTimestampsOnUpdate() {
+      return incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserWorkspace(data, uid) {
+      return data.keys().hasAll(['uid', 'preferredLanguage', 'readinessScore', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'preferredLanguage', 'readinessScore', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && data.preferredLanguage in ['en', 'ur', 'roman_ur']
+        && data.readinessScore is number
+        && data.readinessScore >= 0
+        && data.readinessScore <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfileEntry(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'targetRole', 'experienceLevel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'targetRole', 'city', 'experienceLevel', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && data.targetRole is string && data.targetRole.size() >= 1 && data.targetRole.size() <= 120
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && data.experienceLevel in ['fresh_graduate', 'early_career', 'mid_level', 'senior']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCvDocument(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'title', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'title', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.status in ['draft', 'active', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobEntry(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'title', 'company', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'title', 'company', 'location', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
+        && (!('location' in data) || (data.location is string && data.location.size() <= 120))
+        && data.status in ['saved', 'preparing', 'closed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchEntry(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'jobId', 'unverifiedCompanyNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'jobId', 'summary', 'unverifiedCompanyNote', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.jobId)
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 1000))
+        && data.unverifiedCompanyNote is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApplicationEntry(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'jobId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'jobId', 'status', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.jobId)
+        && data.status in ['draft', 'ready', 'submitted']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInterviewEntry(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'roleTitle', 'language', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'roleTitle', 'language', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 140
+        && data.language in ['en', 'ur', 'roman_ur']
+        && data.status in ['planned', 'in_progress', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoadmapEntry(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'title', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'title', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.status in ['active', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemoryEntry(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'topic', 'summary', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'topic', 'summary', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == uid
+        && data.ownerUid == request.auth.uid
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- User Private Workspace ---
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create: if isOwner(uid)
+        && isValidUserWorkspace(incoming(), uid)
+        && incoming().readinessScore == 0
+        && hasValidTimestampsOnCreate(incoming());
+      allow update: if isOwner(uid)
+        && isValidUserWorkspace(incoming(), uid)
+        && incoming().uid == existing().uid
+        && hasValidTimestampsOnUpdate()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'updatedAt']);
+      allow delete: if isOwner(uid);
+
+      // 1. profile
+      match /profile/{profileId} {
+        allow get: if isOwner(uid) && isValidId(profileId);
+        allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(profileId)
+          && isValidProfileEntry(incoming(), uid)
+          && hasValidTimestampsOnCreate(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isOwner(uid) && isValidId(profileId)
+          && isValidProfileEntry(incoming(), uid)
+          && incoming().ownerUid == existing().ownerUid
+          && hasValidTimestampsOnUpdate()
+          && incoming().diff(existing()).affectedKeys().hasOnly(['targetRole', 'city', 'experienceLevel', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(profileId);
+      }
+
+      // 2. cvs
+      match /cvs/{cvId} {
+        allow get: if isOwner(uid) && isValidId(cvId);
+        allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(cvId)
+          && isValidCvDocument(incoming(), uid)
+          && hasValidTimestampsOnCreate(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isOwner(uid) && isValidId(cvId)
+          && isValidCvDocument(incoming(), uid)
+          && incoming().ownerUid == existing().ownerUid
+          && hasValidTimestampsOnUpdate()
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(cvId);
+      }
+
+      // 3. jobs
+      match /jobs/{jobId} {
+        allow get: if isOwner(uid) && isValidId(jobId);
+        allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(jobId)
+          && isValidJobEntry(incoming(), uid)
+          && hasValidTimestampsOnCreate(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isOwner(uid) && isValidId(jobId)
+          && isValidJobEntry(incoming(), uid)
+          && incoming().ownerUid == existing().ownerUid
+          && hasValidTimestampsOnUpdate()
+          && existing().status != 'closed'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'company', 'location', 'status', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(jobId);
+      }
+
+      // 4. matches
+      match /matches/{matchId} {
+        allow get: if isOwner(uid) && isValidId(matchId);
+        allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(matchId)
+          && isValidMatchEntry(incoming(), uid)
+          && hasValidTimestampsOnCreate(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && exists(/databases/$(database)/documents/users/$(uid)/jobs/$(incoming().jobId));
+        allow update: if isOwner(uid) && isValidId(matchId)
+          && isValidMatchEntry(incoming(), uid)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().jobId == existing().jobId
+          && hasValidTimestampsOnUpdate()
+          && incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'unverifiedCompanyNote', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(matchId);
+      }
+
+      // 5. applications
+      match /applications/{applicationId} {
+        allow get: if isOwner(uid) && isValidId(applicationId);
+        allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(applicationId)
+          && isValidApplicationEntry(incoming(), uid)
+          && hasValidTimestampsOnCreate(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && exists(/databases/$(database)/documents/users/$(uid)/jobs/$(incoming().jobId));
+        allow update: if isOwner(uid) && isValidId(applicationId)
+          && isValidApplicationEntry(incoming(), uid)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().jobId == existing().jobId
+          && hasValidTimestampsOnUpdate()
+          && existing().status != 'submitted'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(applicationId);
+      }
+
+      // 6. interviews
+      match /interviews/{interviewId} {
+        allow get: if isOwner(uid) && isValidId(interviewId);
+        allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(interviewId)
+          && isValidInterviewEntry(incoming(), uid)
+          && hasValidTimestampsOnCreate(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isOwner(uid) && isValidId(interviewId)
+          && isValidInterviewEntry(incoming(), uid)
+          && incoming().ownerUid == existing().ownerUid
+          && hasValidTimestampsOnUpdate()
+          && existing().status != 'completed'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['roleTitle', 'language', 'status', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(interviewId);
+      }
+
+      // 7. roadmaps
+      match /roadmaps/{roadmapId} {
+        allow get: if isOwner(uid) && isValidId(roadmapId);
+        allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(roadmapId)
+          && isValidRoadmapEntry(incoming(), uid)
+          && hasValidTimestampsOnCreate(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isOwner(uid) && isValidId(roadmapId)
+          && isValidRoadmapEntry(incoming(), uid)
+          && incoming().ownerUid == existing().ownerUid
+          && hasValidTimestampsOnUpdate()
+          && existing().status != 'completed'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(roadmapId);
+      }
+
+      // 8. memory
+      match /memory/{memoryId} {
+        allow get: if isOwner(uid) && isValidId(memoryId);
+        allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(memoryId)
+          && isValidMemoryEntry(incoming(), uid)
+          && hasValidTimestampsOnCreate(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isOwner(uid) && isValidId(memoryId)
+          && isValidMemoryEntry(incoming(), uid)
+          && incoming().ownerUid == existing().ownerUid
+          && hasValidTimestampsOnUpdate()
+          && incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'summary', 'updatedAt']);
+        allow delete: if isOwner(uid) && isValidId(memoryId);
+      }
+    }
+  }
+}

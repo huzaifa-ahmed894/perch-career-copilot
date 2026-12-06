@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --perch-bg: #F7F9FB;
+  --perch-surface: #FFFFFF;
+  --perch-surface-subtle: #EEF3F7;
+  --perch-ink: #0F1B2D;
+  --perch-ink-muted: #475569;
+  --perch-border: rgba(15, 27, 45, 0.08);
+  --perch-emerald: #10B981;
+  --perch-emerald-hover: #059669;
+  --perch-amber: #F59E0B;
+  --perch-coral: #EF4444;
+  --perch-radius: 16px;
+  --perch-shadow: 0 10px 30px -12px rgba(15, 27, 45, 0.08), 0 2px 6px -2px rgba(15, 27, 45, 0.04);
+}
+
+.dark {
+  --perch-bg: #0F1B2D;
+  --perch-surface: #16243A;
+  --perch-surface-subtle: #1D2E49;
+  --perch-ink: #F7F9FB;
+  --perch-ink-muted: #94A3B8;
+  --perch-border: rgba(247, 249, 251, 0.1);
+  --perch-emerald: #10B981;
+  --perch-emerald-hover: #34D399;
+  --perch-amber: #F59E0B;
+  --perch-coral: #EF4444;
+  --perch-radius: 16px;
+  --perch-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45), 0 2px 8px -2px rgba(0, 0, 0, 0.25);
+}
+
+@layer base {
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--perch-bg);
+    color: var(--perch-ink);
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--perch-bg);
+    color: var(--perch-ink);
+    min-height: 100vh;
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-heading {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+.font-heading {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-urdu {
+  font-family: 'Noto Nastaliq Urdu', serif;
+  line-height: 2.25;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.perch-card {
+  background-color: var(--perch-surface);
+  border: 1px solid var(--perch-border);
+  border-radius: var(--perch-radius);
+  box-shadow: var(--perch-shadow);
+}
+
+.perch-btn {
+  border-radius: var(--perch-radius);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.perch-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

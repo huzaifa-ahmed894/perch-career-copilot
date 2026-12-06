@@ -1,0 +1,342 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root private workspace metadata for an authenticated Perch user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "ur", "roman_ur"],
+          "description": "Preferred coaching language."
+        },
+        "readinessScore": {
+          "type": "number",
+          "description": "Overall interview readiness score from 0 to 100."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "preferredLanguage", "readinessScore", "createdAt", "updatedAt"]
+    },
+    "ProfileEntry": {
+      "title": "ProfileEntry",
+      "description": "Career profile preferences stored under users/{uid}/profile.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["fresh_graduate", "early_career", "mid_level", "senior"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "targetRole", "experienceLevel", "createdAt", "updatedAt"]
+    },
+    "CvDocument": {
+      "title": "CvDocument",
+      "description": "CV record metadata stored under users/{uid}/cvs.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "active", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "title", "status", "createdAt", "updatedAt"]
+    },
+    "JobEntry": {
+      "title": "JobEntry",
+      "description": "Saved or tracked job posting under users/{uid}/jobs.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["saved", "preparing", "closed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "title", "company", "status", "createdAt", "updatedAt"]
+    },
+    "MatchEntry": {
+      "title": "MatchEntry",
+      "description": "Job-to-CV fit summary under users/{uid}/matches.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "unverifiedCompanyNote": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "jobId", "unverifiedCompanyNote", "createdAt", "updatedAt"]
+    },
+    "ApplicationEntry": {
+      "title": "ApplicationEntry",
+      "description": "Tailored application pack under users/{uid}/applications.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "ready", "submitted"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "jobId", "status", "createdAt", "updatedAt"]
+    },
+    "InterviewEntry": {
+      "title": "InterviewEntry",
+      "description": "Mock interview session under users/{uid}/interviews.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "ur", "roman_ur"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["planned", "in_progress", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "roleTitle", "language", "status", "createdAt", "updatedAt"]
+    },
+    "RoadmapEntry": {
+      "title": "RoadmapEntry",
+      "description": "Career preparation roadmap under users/{uid}/roadmaps.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "title", "status", "createdAt", "updatedAt"]
+    },
+    "MemoryEntry": {
+      "title": "MemoryEntry",
+      "description": "Coaching memory note under users/{uid}/memory.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "topic", "summary", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private user workspace root document."
+    },
+    "/users/{uid}/profile/{profileId}": {
+      "schema": { "$ref": "#/entities/ProfileEntry" },
+      "description": "User career profile entries."
+    },
+    "/users/{uid}/cvs/{cvId}": {
+      "schema": { "$ref": "#/entities/CvDocument" },
+      "description": "User CV records."
+    },
+    "/users/{uid}/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/JobEntry" },
+      "description": "User saved and tracked jobs."
+    },
+    "/users/{uid}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchEntry" },
+      "description": "Job-to-CV match records."
+    },
+    "/users/{uid}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ApplicationEntry" },
+      "description": "User application packs."
+    },
+    "/users/{uid}/interviews/{interviewId}": {
+      "schema": { "$ref": "#/entities/InterviewEntry" },
+      "description": "User mock interview records."
+    },
+    "/users/{uid}/roadmaps/{roadmapId}": {
+      "schema": { "$ref": "#/entities/RoadmapEntry" },
+      "description": "User career roadmaps."
+    },
+    "/users/{uid}/memory/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryEntry" },
+      "description": "User coaching context notes."
+    }
+  }
+}
