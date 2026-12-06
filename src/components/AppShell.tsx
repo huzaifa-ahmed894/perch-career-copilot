@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Briefcase,
   ChevronDown,
@@ -15,14 +15,26 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { APP_NAV_ITEMS, type AppPageId } from '../types/navigation';
-import { DashboardPage } from './pages/DashboardPage';
-import {
-  InterviewsPage,
-  JobsPage,
-  ProgressPage,
-  RoadmapPage,
-  ScamCheckPage,
-} from './pages/SectionPages';
+import { PageSkeleton } from './EmptyStatePanel';
+
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const JobsPage = lazy(() =>
+  import('./pages/SectionPages').then((m) => ({ default: m.JobsPage })),
+);
+const InterviewsPage = lazy(() =>
+  import('./pages/SectionPages').then((m) => ({ default: m.InterviewsPage })),
+);
+const RoadmapPage = lazy(() =>
+  import('./pages/SectionPages').then((m) => ({ default: m.RoadmapPage })),
+);
+const ScamCheckPage = lazy(() =>
+  import('./pages/SectionPages').then((m) => ({ default: m.ScamCheckPage })),
+);
+const ProgressPage = lazy(() =>
+  import('./pages/SectionPages').then((m) => ({ default: m.ProgressPage })),
+);
 
 const NAV_ICONS: Record<AppPageId, React.ReactNode> = {
   dashboard: <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />,
@@ -247,7 +259,7 @@ export function AppShell() {
 
         {/* Page Content */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-10 max-w-6xl w-full mx-auto">
-          {renderPage()}
+          <Suspense fallback={<PageSkeleton />}>{renderPage()}</Suspense>
         </main>
       </div>
 

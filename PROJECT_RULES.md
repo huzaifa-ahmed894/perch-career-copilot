@@ -16,6 +16,9 @@ Follow these rules in every future change to Perch.
 - **Validate and size-limit all inputs:** Enforce length limits, type checks, and ID regex (`^[a-zA-Z0-9_\-]+$`) in `src/lib/validation.ts`, server middleware (`16kb` JSON body limit), and `firestore.rules`.
 - **Generic browser errors:** Return calm, generic error messages to the browser. Never surface raw stack traces, internal error codes, or database internals in the UI.
 - **Never log personal data:** Never log user emails, display names, UIDs, CV contents, or private payloads in browser or server logs.
+- **Scoped list queries:** All Firestore list queries must include `where('ownerUid','==',uid)`.
+- **Server-only scoring:** AI-generated scores, scorecards and the readiness score are written only by the server, never by the client.
+- **Keep rules and specs in sync:** Whenever a feature changes the data model, update `firestore.rules` and `security_spec.md` in the same change.
 
 ## 3. Product Honesty Rules
 

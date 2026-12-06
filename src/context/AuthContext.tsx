@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { auth, googleProvider, testFirestoreConnection } from '../lib/firebase';
+import { auth, googleProvider } from '../lib/firebase';
 import { ensureUserWorkspace, type UserWorkspaceDoc } from '../lib/collections';
 
 interface AuthContextValue {
@@ -24,8 +24,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    void testFirestoreConnection();
-
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       if (!nextUser) {
         setUser(null);

@@ -155,7 +155,7 @@ export function LandingPage() {
             <div className="lg:col-span-6 flex">
               <div className="relative w-full min-h-[300px] lg:min-h-[460px] rounded-[16px] overflow-hidden border border-[var(--perch-border)] bg-gradient-to-br from-[#0F1B2D] via-[#16243A] to-[#10B981]/30 shadow-[var(--perch-shadow)]">
                 <img
-                  src="/src/assets/images/hero_perch_workspace_1796581821922.jpg"
+                  src="/src/assets/images/hero_perch_workspace_1796581821922.webp"
                   alt="Calm sunlit study desk with a navy notebook, brass pen, ceramic mug, and green indoor plant"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
