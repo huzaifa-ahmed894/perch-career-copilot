@@ -4,8 +4,10 @@ import { useAuth } from '../../context/AuthContext';
 import {
   EMPTY_COLLECTION_COUNTS,
   fetchCollectionCounts,
+  listUserCvs,
   USER_SUBCOLLECTIONS,
   type CollectionCounts,
+  type StoredCvDoc,
   type UserSubcollection,
 } from '../../lib/collections';
 import type { AppPageId } from '../../types/navigation';
@@ -16,38 +18,13 @@ interface DashboardPageProps {
   onNavigate: (page: AppPageId) => void;
 }
 
-const NEXT_STEPS: {
+interface NextStepCard {
   number: string;
   title: string;
   description: string;
   actionLabel: string;
   targetPage: AppPageId;
-}[] = [
-  {
-    number: '01.',
-    title: 'Define your target role',
-    description:
-      'Set your career focus and view upcoming CV and skill-gap milestones in your roadmap.',
-    actionLabel: 'Open Roadmap',
-    targetPage: 'roadmap',
-  },
-  {
-    number: '02.',
-    title: 'Review roles & scam signals',
-    description:
-      'Keep your job shortlist honest and check suspicious job posts before sharing personal info.',
-    actionLabel: 'Open Jobs',
-    targetPage: 'jobs',
-  },
-  {
-    number: '03.',
-    title: 'Prepare for bilingual interviews',
-    description:
-      'Explore how voice mock interviews in English, Urdu, and Roman Urdu will work.',
-    actionLabel: 'Open Interviews',
-    targetPage: 'interviews',
-  },
-];
+}
 
 const COLLECTION_LABELS: Record<UserSubcollection, string> = {
   profile: 'Profile',
@@ -61,18 +38,23 @@ const COLLECTION_LABELS: Record<UserSubcollection, string> = {
 };
 
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const { user, workspace } = useAuth();
+  const { user, workspace, profile } = useAuth();
   const [counts, setCounts] = useState<CollectionCounts>(EMPTY_COLLECTION_COUNTS);
+  const [cvs, setCvs] = useState<StoredCvDoc[]>([]);
   const [loadingCounts, setLoadingCounts] = useState(true);
   const [countsError, setCountsError] = useState<string | null>(null);
 
-  const loadCounts = useCallback(async () => {
+  const loadWorkspaceData = useCallback(async () => {
     if (!user) return;
     setLoadingCounts(true);
     setCountsError(null);
     try {
-      const result = await fetchCollectionCounts(user.uid);
+      const [result, userCvs] = await Promise.all([
+        fetchCollectionCounts(user.uid),
+        listUserCvs(user.uid),
+      ]);
       setCounts({ ...EMPTY_COLLECTION_COUNTS, ...result });
+      setCvs(userCvs);
     } catch {
       setCountsError('Unable to load your workspace summary right now.');
     } finally {
@@ -81,10 +63,67 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   }, [user]);
 
   useEffect(() => {
-    void loadCounts();
-  }, [loadCounts]);
+    void loadWorkspaceData();
+  }, [loadWorkspaceData]);
 
   const firstName = user?.displayName?.split(' ')[0] ?? 'there';
+
+  // Build dynamic Next steps reflecting what is missing in profile/CVs
+  const activeOrLatestCv = cvs.find((c) => c.status === 'active') ?? cvs[0];
+  const missingProfileFields: string[] = [];
+  if (!profile?.city?.trim()) missingProfileFields.push('city');
+  if ((activeOrLatestCv?.parsed.skills.length ?? 0) === 0) missingProfileFields.push('skills');
+  if (profile?.expectedSalaryPkr === undefined) missingProfileFields.push('expected salary');
+
+  const dynamicNextSteps: NextStepCard[] = [];
+  if (!loadingCounts && cvs.length === 0) {
+    dynamicNextSteps.push({
+      number: '01.',
+      title: 'Add a CV to your profile',
+      description:
+        'Upload a PDF CV or enter your background manually so future job matching has real details to work with.',
+      actionLabel: 'Add CV',
+      targetPage: 'profile',
+    });
+  } else if (!loadingCounts && missingProfileFields.length > 0) {
+    dynamicNextSteps.push({
+      number: '01.',
+      title: 'Complete your profile details',
+      description: `Still missing: ${missingProfileFields.join(', ')}. Adding these helps tailor upcoming recommendations.`,
+      actionLabel: 'Update Profile',
+      targetPage: 'profile',
+    });
+  } else {
+    dynamicNextSteps.push({
+      number: '01.',
+      title: 'Keep your CV and goals current',
+      description:
+        profile?.targetRoles?.length
+          ? `Targeting ${profile.targetRoles.join(', ')}. You can refine your CV or target roles anytime.`
+          : 'Review your saved CV and career details in your profile.',
+      actionLabel: 'Open Profile',
+      targetPage: 'profile',
+    });
+  }
+
+  dynamicNextSteps.push(
+    {
+      number: '02.',
+      title: 'Review roles & scam signals',
+      description:
+        'Keep your job shortlist honest and check suspicious job posts before sharing personal info.',
+      actionLabel: 'Open Jobs',
+      targetPage: 'jobs',
+    },
+    {
+      number: '03.',
+      title: 'Prepare for bilingual interviews',
+      description:
+        'Explore how voice mock interviews in English, Urdu, and Roman Urdu will work.',
+      actionLabel: 'Open Interviews',
+      targetPage: 'interviews',
+    },
+  );
 
   return (
     <div className="space-y-8">
@@ -106,7 +145,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
       {/* Main Grid: Readiness Ring + Next Steps */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Readiness Ring Card */}
+        {/* Readiness Ring Card (strictly server-controlled readinessScore) */}
         <div className="lg:col-span-5 perch-card p-7 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-1.5">
             <h2 className="font-heading text-lg font-semibold text-[var(--perch-ink)]">
@@ -121,17 +160,16 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             <ReadinessRing value={workspace?.readinessScore ?? 0} />
             <div className="space-y-2 text-center sm:text-left lg:text-center xl:text-left">
               <p className="font-heading text-base font-semibold text-[var(--perch-ink)]">
-                Baseline: 0 / 100
+                Baseline: {workspace?.readinessScore ?? 0} / 100
               </p>
               <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed">
-                Your score begins at zero until you add real experience and complete a practice
-                interview.
+                Readiness scores are updated only by server-side interview and match evaluations.
               </p>
             </div>
           </div>
 
           <div className="pt-4 border-t border-[var(--perch-border)] flex items-center justify-between text-xs text-[var(--perch-ink-muted)]">
-            <span>Preferred language: {workspace?.preferredLanguage ?? 'en'}</span>
+            <span>Preferred language: {profile?.preferredLanguage ?? workspace?.preferredLanguage ?? 'en'}</span>
             <button
               type="button"
               onClick={() => onNavigate('progress')}
@@ -149,12 +187,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               Next steps
             </h2>
             <span className="text-xs text-[var(--perch-ink-muted)]">
-              Foundation phase · Ready for setup
+              {cvs.length > 0 ? 'Profile & CV saved' : 'Profile needs attention'}
             </span>
           </div>
 
           <div className="grid grid-cols-1 gap-4 flex-1">
-            {NEXT_STEPS.map((step) => (
+            {dynamicNextSteps.map((step) => (
               <div
                 key={step.number}
                 className="perch-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -195,13 +233,13 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               Private data collections
             </h2>
             <p className="text-xs sm:text-sm text-[var(--perch-ink-muted)]">
-              Scoped strictly to your signed-in account. Empty until upcoming phases add records.
+              Scoped strictly to your signed-in account.
             </p>
           </div>
           {countsError && (
             <button
               type="button"
-              onClick={() => void loadCounts()}
+              onClick={() => void loadWorkspaceData()}
               className="perch-btn inline-flex items-center gap-2 px-4 py-2 text-xs font-medium border border-[var(--perch-border)] text-[var(--perch-ink)] cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />

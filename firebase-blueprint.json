@@ -18,7 +18,7 @@
         },
         "readinessScore": {
           "type": "number",
-          "description": "Overall interview readiness score from 0 to 100."
+          "description": "Server-controlled interview readiness score from 0 to 100."
         },
         "createdAt": {
           "type": "string",
@@ -35,7 +35,7 @@
     },
     "ProfileEntry": {
       "title": "ProfileEntry",
-      "description": "Career profile preferences stored under users/{uid}/profile.",
+      "description": "Career profile preferences stored under users/{uid}/profile/main.",
       "type": "object",
       "properties": {
         "ownerUid": {
@@ -43,10 +43,9 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "targetRole": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
+        "targetRoles": {
+          "type": "array",
+          "description": "Up to 3 target career roles."
         },
         "city": {
           "type": "string",
@@ -55,6 +54,14 @@
         "experienceLevel": {
           "type": "string",
           "enum": ["fresh_graduate", "early_career", "mid_level", "senior"]
+        },
+        "expectedSalaryPkr": {
+          "type": "number",
+          "description": "Optional expected monthly salary in PKR (0 to 10,000,000)."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "ur", "roman_ur"]
         },
         "createdAt": {
           "type": "string",
@@ -65,11 +72,18 @@
           "format": "date-time"
         }
       },
-      "required": ["ownerUid", "targetRole", "experienceLevel", "createdAt", "updatedAt"]
+      "required": [
+        "ownerUid",
+        "targetRoles",
+        "experienceLevel",
+        "preferredLanguage",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "CvDocument": {
       "title": "CvDocument",
-      "description": "CV record metadata stored under users/{uid}/cvs.",
+      "description": "User-confirmed structured CV record stored under users/{uid}/cvs/{cvId} (raw PDF is never stored).",
       "type": "object",
       "properties": {
         "ownerUid": {
@@ -82,9 +96,25 @@
           "minLength": 1,
           "maxLength": 140
         },
+        "fileName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "source": {
+          "type": "string",
+          "enum": ["upload", "manual"]
+        },
         "status": {
           "type": "string",
           "enum": ["draft", "active", "archived"]
+        },
+        "parsed": {
+          "type": "object",
+          "description": "Sanitized structured CV fields reviewed by the user."
+        },
+        "parseQuality": {
+          "type": "string",
+          "enum": ["good", "partial", "poor"]
         },
         "createdAt": {
           "type": "string",
@@ -95,7 +125,17 @@
           "format": "date-time"
         }
       },
-      "required": ["ownerUid", "title", "status", "createdAt", "updatedAt"]
+      "required": [
+        "ownerUid",
+        "title",
+        "fileName",
+        "source",
+        "status",
+        "parsed",
+        "parseQuality",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "JobEntry": {
       "title": "JobEntry",
@@ -308,11 +348,11 @@
     },
     "/users/{uid}/profile/{profileId}": {
       "schema": { "$ref": "#/entities/ProfileEntry" },
-      "description": "User career profile entries."
+      "description": "User career profile entries (typically profile/main)."
     },
     "/users/{uid}/cvs/{cvId}": {
       "schema": { "$ref": "#/entities/CvDocument" },
-      "description": "User CV records."
+      "description": "User-confirmed structured CV records."
     },
     "/users/{uid}/jobs/{jobId}": {
       "schema": { "$ref": "#/entities/JobEntry" },

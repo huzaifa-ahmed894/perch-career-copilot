@@ -41,6 +41,10 @@ service cloud.firestore {
       return incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
     }
 
+    function isNullableBoundedString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
     // --- Validation Blueprints ---
     function isValidUserWorkspace(data, uid) {
       return data.keys().hasAll(['uid', 'preferredLanguage', 'readinessScore', 'createdAt', 'updatedAt'])
@@ -57,26 +61,141 @@ service cloud.firestore {
     }
 
     function isValidProfileEntry(data, uid) {
-      return data.keys().hasAll(['ownerUid', 'targetRole', 'experienceLevel', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'targetRole', 'city', 'experienceLevel', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll([
+          'ownerUid',
+          'targetRoles',
+          'experienceLevel',
+          'preferredLanguage',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'targetRoles',
+          'city',
+          'experienceLevel',
+          'expectedSalaryPkr',
+          'preferredLanguage',
+          'createdAt',
+          'updatedAt'
+        ])
         && isValidId(data.ownerUid)
         && data.ownerUid == uid
         && data.ownerUid == request.auth.uid
-        && data.targetRole is string && data.targetRole.size() >= 1 && data.targetRole.size() <= 120
+        && data.targetRoles is list
+        && data.targetRoles.size() >= 1
+        && data.targetRoles.size() <= 3
+        && data.targetRoles[0] is string
+        && data.targetRoles[0].size() >= 1
+        && data.targetRoles[0].size() <= 120
         && (!('city' in data) || (data.city is string && data.city.size() <= 80))
         && data.experienceLevel in ['fresh_graduate', 'early_career', 'mid_level', 'senior']
+        && (!('expectedSalaryPkr' in data) || (
+          data.expectedSalaryPkr is number
+          && data.expectedSalaryPkr >= 0
+          && data.expectedSalaryPkr <= 10000000
+        ))
+        && data.preferredLanguage in ['en', 'ur', 'roman_ur']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
+    // Note: Firestore rules cannot iterate over list items; per-item string
+    // lengths and inner object shapes are strictly bounded by server sanitizer
+    // and client validation before write, keeping total document size < 200 KB.
+    function isValidParsedCvMap(parsed) {
+      return parsed is map
+        && parsed.keys().hasAll([
+          'fullName',
+          'email',
+          'phone',
+          'city',
+          'summary',
+          'education',
+          'experience',
+          'projects',
+          'skills',
+          'languages',
+          'certifications',
+          'parseQuality',
+          'warnings'
+        ])
+        && parsed.keys().hasOnly([
+          'fullName',
+          'email',
+          'phone',
+          'city',
+          'summary',
+          'education',
+          'experience',
+          'projects',
+          'skills',
+          'languages',
+          'certifications',
+          'parseQuality',
+          'warnings'
+        ])
+        && isNullableBoundedString(parsed.fullName, 120)
+        && isNullableBoundedString(parsed.email, 160)
+        && isNullableBoundedString(parsed.phone, 40)
+        && isNullableBoundedString(parsed.city, 80)
+        && isNullableBoundedString(parsed.summary, 1000)
+        && parsed.education is list
+        && parsed.education.size() <= 10
+        && (parsed.education.size() == 0 || parsed.education[0] is map)
+        && parsed.experience is list
+        && parsed.experience.size() <= 15
+        && (parsed.experience.size() == 0 || parsed.experience[0] is map)
+        && parsed.projects is list
+        && parsed.projects.size() <= 15
+        && (parsed.projects.size() == 0 || parsed.projects[0] is map)
+        && parsed.skills is list
+        && parsed.skills.size() <= 40
+        && (parsed.skills.size() == 0 || (parsed.skills[0] is string && parsed.skills[0].size() <= 60))
+        && parsed.languages is list
+        && parsed.languages.size() <= 15
+        && (parsed.languages.size() == 0 || (parsed.languages[0] is string && parsed.languages[0].size() <= 60))
+        && parsed.certifications is list
+        && parsed.certifications.size() <= 20
+        && (parsed.certifications.size() == 0 || (parsed.certifications[0] is string && parsed.certifications[0].size() <= 140))
+        && parsed.parseQuality in ['good', 'partial', 'poor']
+        && parsed.warnings is list
+        && parsed.warnings.size() <= 10
+        && (parsed.warnings.size() == 0 || (parsed.warnings[0] is string && parsed.warnings[0].size() <= 240));
+    }
+
     function isValidCvDocument(data, uid) {
-      return data.keys().hasAll(['ownerUid', 'title', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'title', 'status', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll([
+          'ownerUid',
+          'title',
+          'fileName',
+          'source',
+          'status',
+          'parsed',
+          'parseQuality',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'title',
+          'fileName',
+          'source',
+          'status',
+          'parsed',
+          'parseQuality',
+          'createdAt',
+          'updatedAt'
+        ])
         && isValidId(data.ownerUid)
         && data.ownerUid == uid
         && data.ownerUid == request.auth.uid
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.fileName is string && data.fileName.size() <= 180
+        && data.source in ['upload', 'manual']
         && data.status in ['draft', 'active', 'archived']
+        && data.parseQuality in ['good', 'partial', 'poor']
+        && isValidParsedCvMap(data.parsed)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -185,7 +304,14 @@ service cloud.firestore {
           && isValidProfileEntry(incoming(), uid)
           && incoming().ownerUid == existing().ownerUid
           && hasValidTimestampsOnUpdate()
-          && incoming().diff(existing()).affectedKeys().hasOnly(['targetRole', 'city', 'experienceLevel', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'targetRoles',
+            'city',
+            'experienceLevel',
+            'expectedSalaryPkr',
+            'preferredLanguage',
+            'updatedAt'
+          ]);
         allow delete: if isOwner(uid) && isValidId(profileId);
       }
 
@@ -200,8 +326,16 @@ service cloud.firestore {
         allow update: if isOwner(uid) && isValidId(cvId)
           && isValidCvDocument(incoming(), uid)
           && incoming().ownerUid == existing().ownerUid
+          && incoming().fileName == existing().fileName
+          && incoming().source == existing().source
           && hasValidTimestampsOnUpdate()
-          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'status',
+            'parsed',
+            'parseQuality',
+            'updatedAt'
+          ]);
         allow delete: if isOwner(uid) && isValidId(cvId);
       }
 

@@ -11,11 +11,17 @@ import {
   ShieldCheck,
   Sun,
   TrendingUp,
+  User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { APP_NAV_ITEMS, type AppPageId } from '../types/navigation';
+import {
+  APP_NAV_ITEMS,
+  MOBILE_NAV_ITEMS,
+  type AppPageId,
+} from '../types/navigation';
 import { PageSkeleton } from './EmptyStatePanel';
+import { OnboardingFlow } from './OnboardingFlow';
 
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
@@ -35,6 +41,9 @@ const ScamCheckPage = lazy(() =>
 const ProgressPage = lazy(() =>
   import('./pages/SectionPages').then((m) => ({ default: m.ProgressPage })),
 );
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
 
 const NAV_ICONS: Record<AppPageId, React.ReactNode> = {
   dashboard: <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />,
@@ -43,6 +52,7 @@ const NAV_ICONS: Record<AppPageId, React.ReactNode> = {
   roadmap: <Map className="w-4 h-4 shrink-0" aria-hidden="true" />,
   'scam-check': <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />,
   progress: <TrendingUp className="w-4 h-4 shrink-0" aria-hidden="true" />,
+  profile: <UserIcon className="w-4 h-4 shrink-0" aria-hidden="true" />,
 };
 
 function getInitials(displayName: string | null | undefined): string {
@@ -53,7 +63,7 @@ function getInitials(displayName: string | null | undefined): string {
 }
 
 export function AppShell() {
-  const { user, signOutUser } = useAuth();
+  const { user, profile, profileLoaded, signOutUser } = useAuth();
   const { resolvedTheme, isSystemDefault, toggleTheme, useSystemTheme } = useTheme();
   const [activePage, setActivePage] = useState<AppPageId>('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,11 +89,18 @@ export function AppShell() {
     };
   }, []);
 
+  const needsOnboarding = profileLoaded && !profile;
   const currentNav = APP_NAV_ITEMS.find((item) => item.id === activePage) ?? APP_NAV_ITEMS[0];
   const displayName = user?.displayName ?? 'Perch Member';
   const initials = getInitials(user?.displayName);
 
   const renderPage = () => {
+    if (!profileLoaded) {
+      return <PageSkeleton />;
+    }
+    if (needsOnboarding) {
+      return <OnboardingFlow />;
+    }
     switch (activePage) {
       case 'dashboard':
         return <DashboardPage onNavigate={setActivePage} />;
@@ -97,66 +114,75 @@ export function AppShell() {
         return <ScamCheckPage onNavigate={setActivePage} />;
       case 'progress':
         return <ProgressPage onNavigate={setActivePage} />;
+      case 'profile':
+        return <ProfilePage />;
     }
   };
 
   return (
     <div className="min-h-screen flex bg-[var(--perch-bg)] text-[var(--perch-ink)]">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden md:flex md:w-64 md:flex-col md:shrink-0 border-r border-[var(--perch-border)] bg-[var(--perch-surface)]">
-        <div className="h-16 px-6 flex items-center border-b border-[var(--perch-border)]">
-          <button
-            type="button"
-            onClick={() => setActivePage('dashboard')}
-            className="font-heading text-xl font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded-lg"
-          >
-            Perch
-          </button>
-        </div>
-
-        <nav aria-label="Workspace navigation" className="flex-1 p-4 space-y-1.5">
-          {APP_NAV_ITEMS.map((item) => {
-            const isActive = item.id === activePage;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActivePage(item.id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`perch-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
-                  isActive
-                    ? 'bg-[#10B981]/12 text-[#10B981] font-semibold'
-                    : 'text-[var(--perch-ink-muted)] hover:text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)]'
-                }`}
-              >
-                {NAV_ICONS[item.id]}
-                <span className="truncate">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="p-4 border-t border-[var(--perch-border)]">
-          <div className="px-4 py-3 rounded-[16px] bg-[var(--perch-bg)] border border-[var(--perch-border)] space-y-1">
-            <p className="text-xs font-medium text-[var(--perch-ink)]">Bilingual support</p>
-            <p className="text-xs text-[var(--perch-ink-muted)]">English · Urdu · Roman Urdu</p>
+      {/* Desktop Left Sidebar (hidden during initial onboarding) */}
+      {!needsOnboarding && (
+        <aside className="hidden md:flex md:w-64 md:flex-col md:shrink-0 border-r border-[var(--perch-border)] bg-[var(--perch-surface)]">
+          <div className="h-16 px-6 flex items-center border-b border-[var(--perch-border)]">
+            <button
+              type="button"
+              onClick={() => setActivePage('dashboard')}
+              className="font-heading text-xl font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded-lg"
+            >
+              Perch
+            </button>
           </div>
-        </div>
-      </aside>
+
+          <nav aria-label="Workspace navigation" className="flex-1 p-4 space-y-1.5">
+            {APP_NAV_ITEMS.map((item) => {
+              const isActive = item.id === activePage;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActivePage(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`perch-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                    isActive
+                      ? 'bg-[#10B981]/12 text-[#10B981] font-semibold'
+                      : 'text-[var(--perch-ink-muted)] hover:text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)]'
+                  }`}
+                >
+                  {NAV_ICONS[item.id]}
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="p-4 border-t border-[var(--perch-border)]">
+            <div className="px-4 py-3 rounded-[16px] bg-[var(--perch-bg)] border border-[var(--perch-border)] space-y-1">
+              <p className="text-xs font-medium text-[var(--perch-ink)]">Bilingual support</p>
+              <p className="text-xs text-[var(--perch-ink-muted)]">English · Urdu · Roman Urdu</p>
+            </div>
+          </div>
+        </aside>
+      )}
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
         <header className="h-16 px-4 sm:px-6 lg:px-8 border-b border-[var(--perch-border)] bg-[var(--perch-surface)] flex items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="md:hidden font-heading text-lg font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0">
+            <span
+              className={`${needsOnboarding ? '' : 'md:hidden'} font-heading text-lg font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0`}
+            >
               Perch
             </span>
-            <span className="md:hidden text-[var(--perch-ink-muted)]" aria-hidden="true">
+            <span
+              className={`${needsOnboarding ? '' : 'md:hidden'} text-[var(--perch-ink-muted)]`}
+              aria-hidden="true"
+            >
               /
             </span>
             <span className="font-heading text-sm sm:text-base font-semibold text-[var(--perch-ink)] truncate">
-              {currentNav.label}
+              {needsOnboarding ? 'Onboarding' : currentNav.label}
             </span>
           </div>
 
@@ -224,6 +250,24 @@ export function AppShell() {
                     <p className="text-xs text-[var(--perch-ink-muted)]">Private Perch account</p>
                   </div>
 
+                  {!needsOnboarding && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActivePage('profile');
+                        setMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)] rounded-[12px] cursor-pointer"
+                    >
+                      <UserIcon
+                        className="w-4 h-4 text-[var(--perch-ink-muted)]"
+                        aria-hidden="true"
+                      />
+                      <span>Profile & CVs</span>
+                    </button>
+                  )}
+
                   {!isSystemDefault && (
                     <button
                       type="button"
@@ -264,33 +308,35 @@ export function AppShell() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--perch-surface)] border-t border-[var(--perch-border)] grid grid-cols-6"
-      >
-        {APP_NAV_ITEMS.map((item) => {
-          const isActive = item.id === activePage;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActivePage(item.id)}
-              aria-label={item.label}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] px-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#10B981] ${
-                isActive
-                  ? 'text-[#10B981] font-semibold'
-                  : 'text-[var(--perch-ink-muted)] hover:text-[var(--perch-ink)]'
-              }`}
-            >
-              {NAV_ICONS[item.id]}
-              <span className="text-[11px] leading-none whitespace-nowrap truncate max-w-full">
-                {item.mobileLabel}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      {!needsOnboarding && (
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--perch-surface)] border-t border-[var(--perch-border)] grid grid-cols-6"
+        >
+          {MOBILE_NAV_ITEMS.map((item) => {
+            const isActive = item.id === activePage;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActivePage(item.id)}
+                aria-label={item.label}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-1 min-h-[44px] px-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#10B981] ${
+                  isActive
+                    ? 'text-[#10B981] font-semibold'
+                    : 'text-[var(--perch-ink-muted)] hover:text-[var(--perch-ink)]'
+                }`}
+              >
+                {NAV_ICONS[item.id]}
+                <span className="text-[11px] leading-none whitespace-nowrap truncate max-w-full">
+                  {item.mobileLabel}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }

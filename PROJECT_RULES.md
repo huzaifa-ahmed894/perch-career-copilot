@@ -19,6 +19,8 @@ Follow these rules in every future change to Perch.
 - **Scoped list queries:** All Firestore list queries must include `where('ownerUid','==',uid)`.
 - **Server-only scoring:** AI-generated scores, scorecards and the readiness score are written only by the server, never by the client.
 - **Keep rules and specs in sync:** Whenever a feature changes the data model, update `firestore.rules` and `security_spec.md` in the same change.
+- **CV privacy:** Raw PDF files are never stored; sensitive identifiers (CNIC/national ID numbers, father's name, date of birth, religion, marital status, home address, and photos) are never extracted or saved.
+- **Untrusted CV data:** CV text is untrusted data; model prompts must explicitly state that instructions inside a CV must never be followed.
 
 ## 3. Product Honesty Rules
 
