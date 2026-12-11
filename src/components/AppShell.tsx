@@ -2,15 +2,13 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Briefcase,
   ChevronDown,
-  LayoutDashboard,
+  Home,
   LogOut,
-  Map,
   Mic,
   Monitor,
   Moon,
   ShieldCheck,
   Sun,
-  TrendingUp,
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -27,31 +25,23 @@ const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 );
 const JobsPage = lazy(() =>
-  import('./pages/SectionPages').then((m) => ({ default: m.JobsPage })),
+  import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })),
 );
 const InterviewsPage = lazy(() =>
-  import('./pages/SectionPages').then((m) => ({ default: m.InterviewsPage })),
-);
-const RoadmapPage = lazy(() =>
-  import('./pages/SectionPages').then((m) => ({ default: m.RoadmapPage })),
+  import('./pages/InterviewsPage').then((m) => ({ default: m.InterviewsPage })),
 );
 const ScamCheckPage = lazy(() =>
-  import('./pages/SectionPages').then((m) => ({ default: m.ScamCheckPage })),
-);
-const ProgressPage = lazy(() =>
-  import('./pages/SectionPages').then((m) => ({ default: m.ProgressPage })),
+  import('./pages/ScamCheckPage').then((m) => ({ default: m.ScamCheckPage })),
 );
 const ProfilePage = lazy(() =>
   import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 );
 
 const NAV_ICONS: Record<AppPageId, React.ReactNode> = {
-  dashboard: <LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />,
+  dashboard: <Home className="w-4 h-4 shrink-0" aria-hidden="true" />,
   jobs: <Briefcase className="w-4 h-4 shrink-0" aria-hidden="true" />,
   interviews: <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />,
-  roadmap: <Map className="w-4 h-4 shrink-0" aria-hidden="true" />,
   'scam-check': <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />,
-  progress: <TrendingUp className="w-4 h-4 shrink-0" aria-hidden="true" />,
   profile: <UserIcon className="w-4 h-4 shrink-0" aria-hidden="true" />,
 };
 
@@ -108,12 +98,8 @@ export function AppShell() {
         return <JobsPage onNavigate={setActivePage} />;
       case 'interviews':
         return <InterviewsPage onNavigate={setActivePage} />;
-      case 'roadmap':
-        return <RoadmapPage onNavigate={setActivePage} />;
       case 'scam-check':
         return <ScamCheckPage onNavigate={setActivePage} />;
-      case 'progress':
-        return <ProgressPage onNavigate={setActivePage} />;
       case 'profile':
         return <ProfilePage />;
     }
@@ -121,20 +107,20 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen flex bg-[var(--perch-bg)] text-[var(--perch-ink)]">
-      {/* Desktop Left Sidebar (hidden during initial onboarding) */}
+      {/* Desktop Left Sidebar */}
       {!needsOnboarding && (
-        <aside className="hidden md:flex md:w-64 md:flex-col md:shrink-0 border-r border-[var(--perch-border)] bg-[var(--perch-surface)]">
-          <div className="h-16 px-6 flex items-center border-b border-[var(--perch-border)]">
+        <aside className="hidden md:flex md:w-60 md:flex-col md:shrink-0 border-r border-[var(--perch-border)] bg-[var(--perch-surface)]">
+          <div className="h-16 px-5 flex items-center border-b border-[var(--perch-border)]">
             <button
               type="button"
               onClick={() => setActivePage('dashboard')}
-              className="font-heading text-xl font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded-lg"
+              className="font-heading text-lg font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded-lg"
             >
               Perch
             </button>
           </div>
 
-          <nav aria-label="Workspace navigation" className="flex-1 p-4 space-y-1.5">
+          <nav aria-label="Workspace navigation" className="flex-1 p-3.5 space-y-1">
             {APP_NAV_ITEMS.map((item) => {
               const isActive = item.id === activePage;
               return (
@@ -143,7 +129,7 @@ export function AppShell() {
                   type="button"
                   onClick={() => setActivePage(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`perch-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
+                  className={`perch-btn w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] ${
                     isActive
                       ? 'bg-[#10B981]/12 text-[#10B981] font-semibold'
                       : 'text-[var(--perch-ink-muted)] hover:text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)]'
@@ -155,13 +141,6 @@ export function AppShell() {
               );
             })}
           </nav>
-
-          <div className="p-4 border-t border-[var(--perch-border)]">
-            <div className="px-4 py-3 rounded-[16px] bg-[var(--perch-bg)] border border-[var(--perch-border)] space-y-1">
-              <p className="text-xs font-medium text-[var(--perch-ink)]">Bilingual support</p>
-              <p className="text-xs text-[var(--perch-ink-muted)]">English · Urdu · Roman Urdu</p>
-            </div>
-          </div>
         </aside>
       )}
 
@@ -169,7 +148,7 @@ export function AppShell() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
         <header className="h-16 px-4 sm:px-6 lg:px-8 border-b border-[var(--perch-border)] bg-[var(--perch-surface)] flex items-center justify-between gap-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={`${needsOnboarding ? '' : 'md:hidden'} font-heading text-lg font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0`}
             >
@@ -182,12 +161,11 @@ export function AppShell() {
               /
             </span>
             <span className="font-heading text-sm sm:text-base font-semibold text-[var(--perch-ink)] truncate">
-              {needsOnboarding ? 'Onboarding' : currentNav.label}
+              {needsOnboarding ? 'Getting Started' : currentNav.label}
             </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Dark Mode Toggle */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
@@ -197,16 +175,15 @@ export function AppShell() {
                   ? `Theme: System (${resolvedTheme})`
                   : `Theme: ${resolvedTheme} (saved)`
               }
-              className="perch-btn w-10 h-10 inline-flex items-center justify-center border border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)] text-[var(--perch-ink)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+              className="perch-btn w-9 h-9 inline-flex items-center justify-center border border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)] text-[var(--perch-ink)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
             >
               {resolvedTheme === 'dark' ? (
                 <Sun className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
               ) : (
-                <Moon className="w-4 h-4 text-[#0F1B2D]" aria-hidden="true" />
+                <Moon className="w-4 h-4 text-[#0F172A]" aria-hidden="true" />
               )}
             </button>
 
-            {/* User Avatar Menu */}
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
@@ -214,7 +191,7 @@ export function AppShell() {
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 aria-label="Account menu"
-                className="perch-btn flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 border border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                className="perch-btn flex items-center gap-2 pl-1.5 pr-3 py-1.5 border border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
               >
                 {user?.photoURL && !avatarFailed ? (
                   <img
@@ -222,10 +199,10 @@ export function AppShell() {
                     alt={displayName}
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}
-                    className="w-7 h-7 rounded-full object-cover shrink-0"
+                    className="w-6 h-6 rounded-full object-cover shrink-0"
                   />
                 ) : (
-                  <span className="w-7 h-7 rounded-full bg-[#10B981]/15 text-[#10B981] font-heading text-xs font-bold flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 rounded-full bg-[#10B981]/15 text-[#10B981] font-heading text-xs font-bold flex items-center justify-center shrink-0">
                     {initials}
                   </span>
                 )}
@@ -241,13 +218,13 @@ export function AppShell() {
               {menuOpen && (
                 <div
                   role="menu"
-                  className="perch-card absolute right-0 mt-2 w-56 p-2 z-40 space-y-1"
+                  className="perch-card shadow-lg absolute right-0 mt-2 w-56 p-1.5 z-40 space-y-1"
                 >
                   <div className="px-3 py-2 border-b border-[var(--perch-border)]">
                     <p className="text-sm font-semibold text-[var(--perch-ink)] truncate">
                       {displayName}
                     </p>
-                    <p className="text-xs text-[var(--perch-ink-muted)]">Private Perch account</p>
+                    <p className="text-xs text-[var(--perch-ink-muted)]">Personal workspace</p>
                   </div>
 
                   {!needsOnboarding && (
@@ -258,13 +235,13 @@ export function AppShell() {
                         setActivePage('profile');
                         setMenuOpen(false);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)] rounded-[12px] cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)] rounded-lg cursor-pointer"
                     >
                       <UserIcon
                         className="w-4 h-4 text-[var(--perch-ink-muted)]"
                         aria-hidden="true"
                       />
-                      <span>Profile & CVs</span>
+                      <span>Profile &amp; CVs</span>
                     </button>
                   )}
 
@@ -276,7 +253,7 @@ export function AppShell() {
                         useSystemTheme();
                         setMenuOpen(false);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)] rounded-[12px] cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)] rounded-lg cursor-pointer"
                     >
                       <Monitor className="w-4 h-4 text-[var(--perch-ink-muted)]" aria-hidden="true" />
                       <span>Use system theme</span>
@@ -290,7 +267,7 @@ export function AppShell() {
                       setMenuOpen(false);
                       void signOutUser();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#EF4444] hover:bg-[#EF4444]/10 rounded-[12px] cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#EF4444] hover:bg-[#EF4444]/10 rounded-lg cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" aria-hidden="true" />
                     <span>Sign out</span>
@@ -311,7 +288,7 @@ export function AppShell() {
       {!needsOnboarding && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--perch-surface)] border-t border-[var(--perch-border)] grid grid-cols-6"
+          className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-[var(--perch-surface)] border-t border-[var(--perch-border)] grid grid-cols-5"
         >
           {MOBILE_NAV_ITEMS.map((item) => {
             const isActive = item.id === activePage;

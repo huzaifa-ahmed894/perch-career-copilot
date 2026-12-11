@@ -165,6 +165,36 @@
           "type": "string",
           "enum": ["saved", "preparing", "closed"]
         },
+        "source": {
+          "type": "string",
+          "enum": ["pasted", "sample", "manual"]
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^https?://[^\\s]+$"
+        },
+        "rawText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "parsed": {
+          "type": "object",
+          "description": "User-reviewed structured job posting fields."
+        },
+        "scamRiskLevel": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "scamCheckedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "scamReport": {
+          "type": "object",
+          "description": "Saved rules + advisory scam check report."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -174,7 +204,7 @@
           "format": "date-time"
         }
       },
-      "required": ["ownerUid", "title", "company", "status", "createdAt", "updatedAt"]
+      "required": ["ownerUid", "title", "company", "status", "source", "rawText", "parsed", "createdAt", "updatedAt"]
     },
     "MatchEntry": {
       "title": "MatchEntry",
@@ -192,12 +222,48 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "score": {
+          "type": "number",
+          "description": "Deterministic overlap score computed by computeMatch (0 to 100)."
+        },
+        "components": {
+          "type": "object",
+          "description": "Coverage and weight breakdown from computeMatch."
+        },
+        "matchedSkills": {
+          "type": "array",
+          "description": "Matched required skills (up to 30)."
+        },
+        "missingSkills": {
+          "type": "array",
+          "description": "Missing required skills (up to 30)."
+        },
+        "niceToHaveMatched": {
+          "type": "array",
+          "description": "Matched nice-to-have skills (up to 30)."
+        },
+        "reasons": {
+          "type": "array",
+          "description": "Grounded match reasons (up to 6)."
+        },
+        "suggestions": {
+          "type": "array",
+          "description": "Grounded next steps (up to 5)."
+        },
+        "levelFit": {
+          "type": "number",
+          "description": "Seniority ladder fit from 0 to 1."
+        },
         "summary": {
           "type": "string",
           "maxLength": 1000
         },
         "unverifiedCompanyNote": {
           "type": "boolean"
+        },
+        "computedAt": {
+          "type": "string",
+          "format": "date-time"
         },
         "createdAt": {
           "type": "string",
@@ -208,7 +274,22 @@
           "format": "date-time"
         }
       },
-      "required": ["ownerUid", "jobId", "unverifiedCompanyNote", "createdAt", "updatedAt"]
+      "required": [
+        "ownerUid",
+        "jobId",
+        "score",
+        "components",
+        "matchedSkills",
+        "missingSkills",
+        "niceToHaveMatched",
+        "reasons",
+        "suggestions",
+        "levelFit",
+        "unverifiedCompanyNote",
+        "computedAt",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     "ApplicationEntry": {
       "title": "ApplicationEntry",
@@ -247,7 +328,7 @@
     },
     "InterviewEntry": {
       "title": "InterviewEntry",
-      "description": "Mock interview session under users/{uid}/interviews.",
+      "description": "Mock interview session and optional write-once advisory scorecard under users/{uid}/interviews.",
       "type": "object",
       "properties": {
         "ownerUid": {
@@ -255,29 +336,71 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "roleTitle": {
+        "jobId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobTitle": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 140
+          "maxLength": 160
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
         },
         "language": {
           "type": "string",
-          "enum": ["en", "ur", "roman_ur"]
+          "enum": ["en", "ur", "roman_ur", "mixed"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["voice", "text"]
         },
         "status": {
           "type": "string",
-          "enum": ["planned", "in_progress", "completed"]
+          "enum": ["completed", "ended_early"]
+        },
+        "transcript": {
+          "type": "array",
+          "description": "Bounded transcript entries (up to 60 turns, max 700 chars each)."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Interview duration in seconds (0 to 600)."
+        },
+        "stats": {
+          "type": "object",
+          "description": "Quality telemetry counters computed from the transcript."
+        },
+        "scorecard": {
+          "type": "object",
+          "description": "Optional write-once server-generated and validated advisory practice scorecard (status, overall 0..100, 5 categories, strengths, weakAnswers with verbatim quotes, 3 practiceNext items, model, generatedAt)."
         },
         "createdAt": {
           "type": "string",
           "format": "date-time"
         },
-        "updatedAt": {
+        "endedAt": {
           "type": "string",
           "format": "date-time"
         }
       },
-      "required": ["ownerUid", "roleTitle", "language", "status", "createdAt", "updatedAt"]
+      "required": [
+        "ownerUid",
+        "jobTitle",
+        "company",
+        "language",
+        "mode",
+        "status",
+        "transcript",
+        "durationSeconds",
+        "stats",
+        "createdAt",
+        "endedAt"
+      ]
     },
     "RoadmapEntry": {
       "title": "RoadmapEntry",

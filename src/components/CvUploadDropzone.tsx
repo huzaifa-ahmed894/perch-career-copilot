@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { AlertCircle, FileText, Loader2, Upload } from 'lucide-react';
 import { CV_LIMITS, sanitizeParsedCv, type ParsedCvData } from '../../shared/cv';
 import { authedFetch } from '../lib/api';
-import { UrduText } from './UrduText';
 
 interface CvUploadDropzoneProps {
   onParsed: (parsed: ParsedCvData, fileName: string) => void;
@@ -58,10 +57,14 @@ export function CvUploadDropzone({ onParsed, onManualEntry }: CvUploadDropzonePr
 
       const sanitized = sanitizeParsedCv(data.parsed);
       onParsed(sanitized, file.name.slice(0, CV_LIMITS.CV_FILENAME_MAX));
-    } catch {
-      setError(
-        'We could not upload your CV right now. Please check your connection or fill in your details manually.',
-      );
+    } catch (err) {
+      if (err instanceof Error && err.message === 'Authentication required.') {
+        setError('Please sign in again to upload and parse your CV.');
+      } else {
+        setError(
+          'We could not upload your CV right now. Please check your connection or fill in your details manually.',
+        );
+      }
     } finally {
       setUploading(false);
     }
@@ -153,12 +156,6 @@ export function CvUploadDropzone({ onParsed, onManualEntry }: CvUploadDropzonePr
             >
               Fill manually
             </button>
-          </div>
-
-          <div className="pt-2">
-            <UrduText className="text-sm text-[var(--perch-ink-muted)]">
-              آپ پی ڈی ایف اپ لوڈ کر سکتے ہیں یا تفصیلات خود درج کر سکتے ہیں
-            </UrduText>
           </div>
         </div>
       </div>

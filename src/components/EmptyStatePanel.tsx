@@ -1,12 +1,10 @@
 import React from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import { UrduText } from './UrduText';
 
 interface EmptyStatePanelProps {
   icon: React.ReactNode;
   title: string;
   subtitle: string;
-  urduLine?: string;
   collectionLabel: string;
   loading: boolean;
   error: string | null;
@@ -20,7 +18,7 @@ export function PageSkeleton() {
     <div className="space-y-6" aria-busy="true" aria-label="Loading workspace section">
       <div className="perch-card p-8 space-y-5">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-[16px] bg-[var(--perch-surface-subtle)] animate-pulse" />
+          <div className="w-12 h-12 rounded-[10px] bg-[var(--perch-surface-subtle)] animate-pulse" />
           <div className="space-y-2.5 flex-1">
             <div className="h-5 w-48 rounded-lg bg-[var(--perch-surface-subtle)] animate-pulse" />
             <div className="h-4 w-72 max-w-full rounded-lg bg-[var(--perch-surface-subtle)] animate-pulse" />
@@ -30,7 +28,7 @@ export function PageSkeleton() {
           <div className="h-4 w-full rounded-lg bg-[var(--perch-surface-subtle)] animate-pulse" />
           <div className="h-4 w-5/6 rounded-lg bg-[var(--perch-surface-subtle)] animate-pulse" />
         </div>
-        <div className="h-11 w-44 rounded-[16px] bg-[var(--perch-surface-subtle)] animate-pulse" />
+        <div className="h-11 w-44 rounded-[10px] bg-[var(--perch-surface-subtle)] animate-pulse" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -53,7 +51,6 @@ export function EmptyStatePanel({
   icon,
   title,
   subtitle,
-  urduLine,
   collectionLabel,
   loading,
   error,
@@ -94,7 +91,7 @@ export function EmptyStatePanel({
   return (
     <div className="perch-card p-8 sm:p-10 max-w-3xl space-y-6">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-[16px] bg-[#10B981]/12 text-[#10B981] flex items-center justify-center shrink-0">
+        <div className="w-12 h-12 rounded-[10px] bg-[#10B981]/12 text-[#10B981] flex items-center justify-center shrink-0">
           {icon}
         </div>
         <div className="space-y-2">
@@ -108,12 +105,6 @@ export function EmptyStatePanel({
       <p className="text-sm sm:text-base text-[var(--perch-ink-muted)] leading-relaxed max-w-2xl">
         {subtitle}
       </p>
-
-      {urduLine && (
-        <div className="pt-2 border-t border-[var(--perch-border)]">
-          <UrduText className="text-base text-[var(--perch-ink)]">{urduLine}</UrduText>
-        </div>
-      )}
 
       {primaryActionLabel && onPrimaryAction && (
         <div className="pt-1">

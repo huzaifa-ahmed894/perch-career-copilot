@@ -13,7 +13,6 @@ import { saveCvDocument, saveUserProfile } from '../lib/collections';
 import { sanitizeSalaryPkr, sanitizeTargetRoles } from '../lib/validation';
 import { CvReviewEditor } from './CvReviewEditor';
 import { CvUploadDropzone } from './CvUploadDropzone';
-import { UrduText } from './UrduText';
 
 type OnboardingStep = 1 | 2 | 3;
 
@@ -26,7 +25,7 @@ const EXPERIENCE_OPTIONS: { value: ExperienceLevel; label: string }[] = [
 
 const LANGUAGE_OPTIONS: { value: PreferredLanguage; label: string }[] = [
   { value: 'en', label: 'English' },
-  { value: 'ur', label: 'Urdu (اردو)' },
+  { value: 'ur', label: 'Urdu' },
   { value: 'roman_ur', label: 'Roman Urdu' },
 ];
 
@@ -145,17 +144,14 @@ export function OnboardingFlow() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-[#10B981]">Chalo shuru karein · Setup</p>
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold text-[#10B981]">Getting started</p>
         <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[var(--perch-ink)]">
           Set up your career profile
         </h1>
         <p className="text-sm text-[var(--perch-ink-muted)]">
           Three quick steps so Perch knows your background and target roles.
         </p>
-        <UrduText className="text-base text-[var(--perch-ink)]">
-          آئیے آپ کا پروفائل اور سی وی ترتیب دیں
-        </UrduText>
       </div>
 
       {/* Step Indicator */}

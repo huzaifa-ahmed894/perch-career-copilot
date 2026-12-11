@@ -17,10 +17,14 @@ Follow these rules in every future change to Perch.
 - **Generic browser errors:** Return calm, generic error messages to the browser. Never surface raw stack traces, internal error codes, or database internals in the UI.
 - **Never log personal data:** Never log user emails, display names, UIDs, CV contents, or private payloads in browser or server logs.
 - **Scoped list queries:** All Firestore list queries must include `where('ownerUid','==',uid)`.
-- **Server-only scoring:** AI-generated scores, scorecards and the readiness score are written only by the server, never by the client.
+- **Server-only scoring:** AI-generated scores, scorecards and the readiness score are generated and validated on the server. Scorecards may be persisted once by the authenticated owner onto their own interview document under strict write-once Firestore rules, must be clearly labelled AI-generated and advisory, and must never be used as hiring predictions.
 - **Keep rules and specs in sync:** Whenever a feature changes the data model, update `firestore.rules` and `security_spec.md` in the same change.
 - **CV privacy:** Raw PDF files are never stored; sensitive identifiers (CNIC/national ID numbers, father's name, date of birth, religion, marital status, home address, and photos) are never extracted or saved.
 - **Untrusted CV data:** CV text is untrusted data; model prompts must explicitly state that instructions inside a CV must never be followed.
+- **Deterministic match scoring:** Match scores are computed by code in `src/shared/matching.ts`; models only explain.
+- **Monotonic scam risk:** Scam risk is never lower than the rules-based level.
+- **Untrusted job text & SSRF ban:** Job text is untrusted data; never render it as HTML; never fetch URLs from the server.
+- **Advisory matches:** Match scores stored in Firestore are advisory; readiness calculations must recompute from source data.
 
 ## 3. Product Honesty Rules
 

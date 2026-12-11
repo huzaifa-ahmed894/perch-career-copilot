@@ -1,277 +1,320 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, RefreshCw } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CircleDot, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
-  EMPTY_COLLECTION_COUNTS,
-  fetchCollectionCounts,
   listUserCvs,
-  USER_SUBCOLLECTIONS,
-  type CollectionCounts,
+  listUserInterviews,
+  listUserJobs,
   type StoredCvDoc,
-  type UserSubcollection,
+  type StoredInterviewDoc,
+  type StoredJobDoc,
 } from '../../lib/collections';
 import type { AppPageId } from '../../types/navigation';
-import { ReadinessRing } from '../ReadinessRing';
-import { UrduText } from '../UrduText';
 
 interface DashboardPageProps {
   onNavigate: (page: AppPageId) => void;
 }
 
-interface NextStepCard {
-  number: string;
+interface GuidedStep {
+  stepNumber: number;
   title: string;
-  description: string;
+  done: boolean;
+  summary: string;
   actionLabel: string;
   targetPage: AppPageId;
 }
 
-const COLLECTION_LABELS: Record<UserSubcollection, string> = {
-  profile: 'Profile',
-  cvs: 'CVs',
-  jobs: 'Jobs',
-  matches: 'Matches',
-  applications: 'Applications',
-  interviews: 'Interviews',
-  roadmaps: 'Roadmaps',
-  memory: 'Memory',
-};
-
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const { user, workspace, profile } = useAuth();
-  const [counts, setCounts] = useState<CollectionCounts>(EMPTY_COLLECTION_COUNTS);
+  const { user, profile } = useAuth();
   const [cvs, setCvs] = useState<StoredCvDoc[]>([]);
-  const [loadingCounts, setLoadingCounts] = useState(true);
-  const [countsError, setCountsError] = useState<string | null>(null);
+  const [jobs, setJobs] = useState<StoredJobDoc[]>([]);
+  const [interviews, setInterviews] = useState<StoredInterviewDoc[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadWorkspaceData = useCallback(async () => {
+  const loadHomeData = useCallback(async () => {
     if (!user) return;
-    setLoadingCounts(true);
-    setCountsError(null);
+    setLoading(true);
+    setLoadError(null);
     try {
-      const [result, userCvs] = await Promise.all([
-        fetchCollectionCounts(user.uid),
+      const [userCvs, userJobs, userInterviews] = await Promise.all([
         listUserCvs(user.uid),
+        listUserJobs(user.uid),
+        listUserInterviews(user.uid),
       ]);
-      setCounts({ ...EMPTY_COLLECTION_COUNTS, ...result });
       setCvs(userCvs);
+      setJobs(userJobs);
+      setInterviews(userInterviews);
     } catch {
-      setCountsError('Unable to load your workspace summary right now.');
+      setLoadError('Unable to load your workspace right now. Please try again.');
     } finally {
-      setLoadingCounts(false);
+      setLoading(false);
     }
   }, [user]);
 
   useEffect(() => {
-    void loadWorkspaceData();
-  }, [loadWorkspaceData]);
+    void loadHomeData();
+  }, [loadHomeData]);
 
   const firstName = user?.displayName?.split(' ')[0] ?? 'there';
 
-  // Build dynamic Next steps reflecting what is missing in profile/CVs
-  const activeOrLatestCv = cvs.find((c) => c.status === 'active') ?? cvs[0];
-  const missingProfileFields: string[] = [];
-  if (!profile?.city?.trim()) missingProfileFields.push('city');
-  if ((activeOrLatestCv?.parsed.skills.length ?? 0) === 0) missingProfileFields.push('skills');
-  if (profile?.expectedSalaryPkr === undefined) missingProfileFields.push('expected salary');
+  const hasCv = cvs.length > 0;
+  const hasJob = jobs.length > 0;
+  const hasInterview = interviews.length > 0;
+  const scoredInterviews = interviews.filter((i) => i.scorecard?.status === 'ok');
+  const latestScored = scoredInterviews[0] ?? null;
+  const hasScorecard = scoredInterviews.length > 0;
 
-  const dynamicNextSteps: NextStepCard[] = [];
-  if (!loadingCounts && cvs.length === 0) {
-    dynamicNextSteps.push({
-      number: '01.',
-      title: 'Add a CV to your profile',
-      description:
-        'Upload a PDF CV or enter your background manually so future job matching has real details to work with.',
-      actionLabel: 'Add CV',
-      targetPage: 'profile',
-    });
-  } else if (!loadingCounts && missingProfileFields.length > 0) {
-    dynamicNextSteps.push({
-      number: '01.',
-      title: 'Complete your profile details',
-      description: `Still missing: ${missingProfileFields.join(', ')}. Adding these helps tailor upcoming recommendations.`,
-      actionLabel: 'Update Profile',
-      targetPage: 'profile',
-    });
-  } else {
-    dynamicNextSteps.push({
-      number: '01.',
-      title: 'Keep your CV and goals current',
-      description:
-        profile?.targetRoles?.length
-          ? `Targeting ${profile.targetRoles.join(', ')}. You can refine your CV or target roles anytime.`
-          : 'Review your saved CV and career details in your profile.',
-      actionLabel: 'Open Profile',
-      targetPage: 'profile',
-    });
-  }
+  const activeCv = cvs.find((c) => c.status === 'active') ?? cvs[0] ?? null;
+  const latestJob = jobs[0] ?? null;
+  const latestInterview = interviews[0] ?? null;
 
-  dynamicNextSteps.push(
+  const steps: GuidedStep[] = [
     {
-      number: '02.',
-      title: 'Review roles & scam signals',
-      description:
-        'Keep your job shortlist honest and check suspicious job posts before sharing personal info.',
-      actionLabel: 'Open Jobs',
+      stepNumber: 1,
+      title: 'Add your CV',
+      done: hasCv,
+      summary: hasCv
+        ? `${activeCv?.title ?? 'CV saved'} · ${activeCv?.parsed.skills.length ?? 0} skills indexed`
+        : 'Upload a PDF CV or enter your skills and projects to ground job matching and interview questions.',
+      actionLabel: hasCv ? 'Manage CV' : 'Add your CV',
+      targetPage: 'profile',
+    },
+    {
+      stepNumber: 2,
+      title: 'Add or pick a job',
+      done: hasJob,
+      summary: hasJob
+        ? `${jobs.length} saved role${jobs.length === 1 ? '' : 's'} · Latest: ${latestJob?.title ?? 'Role'}`
+        : 'Paste a job post or load sample roles to inspect skill overlap and scam warning signs.',
+      actionLabel: hasJob ? 'View jobs' : 'Add a job',
       targetPage: 'jobs',
     },
     {
-      number: '03.',
-      title: 'Prepare for bilingual interviews',
-      description:
-        'Explore how voice mock interviews in English, Urdu, and Roman Urdu will work.',
-      actionLabel: 'Open Interviews',
+      stepNumber: 3,
+      title: 'Practice interview with Ayesha',
+      done: hasInterview,
+      summary: hasInterview
+        ? `${interviews.length} practice session${interviews.length === 1 ? '' : 's'} · Latest: ${latestInterview?.jobTitle ?? 'Mock interview'}`
+        : 'Run a live voice or text mock interview tailored to your target role.',
+      actionLabel: hasInterview ? 'Practise again' : 'Start interview',
       targetPage: 'interviews',
     },
-  );
+    {
+      stepNumber: 4,
+      title: 'Review your scorecard',
+      done: hasScorecard,
+      summary:
+        hasScorecard && latestScored?.scorecard
+          ? `Latest practice score: ${latestScored.scorecard.overall}/100 with answer coaching`
+          : hasInterview
+            ? 'Open your saved session under Interviews to view your scorecard and coaching notes.'
+            : 'Finish a session to see weighted skill scores and stronger phrasing for weak answers.',
+      actionLabel: hasScorecard ? 'Open scorecard' : 'Go to Interviews',
+      targetPage: 'interviews',
+    },
+  ];
+
+  const firstIncompleteIndex = steps.findIndex((s) => !s.done);
+  const completedCount = steps.filter((s) => s.done).length;
 
   return (
     <div className="space-y-8">
-      {/* Calm Greeting */}
-      <section className="space-y-2">
-        <p className="text-sm font-medium text-[#10B981]">
-          Chalo shuru karein · Let&apos;s start
-        </p>
+      {/* Page Header */}
+      <section className="space-y-1.5">
         <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[var(--perch-ink)]">
-          Assalam-o-Alaikum, {firstName}
+          Welcome back, {firstName}
         </h1>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--perch-ink-muted)]">
-          <span>Your private Perch workspace is ready.</span>
-          <UrduText className="text-base text-[var(--perch-ink)]">
-            آج ایک چھوٹے قدم سے آغاز کریں
-          </UrduText>
-        </div>
+        <p className="text-sm text-[var(--perch-ink-muted)]">
+          {profile?.targetRoles.length
+            ? `Preparing for: ${profile.targetRoles.join(' · ')}`
+            : 'Follow the four steps below to prepare for your next interview.'}
+        </p>
       </section>
 
-      {/* Main Grid: Readiness Ring + Next Steps */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Readiness Ring Card (strictly server-controlled readinessScore) */}
-        <div className="lg:col-span-5 perch-card p-7 sm:p-8 flex flex-col justify-between gap-6">
-          <div className="space-y-1.5">
-            <h2 className="font-heading text-lg font-semibold text-[var(--perch-ink)]">
-              Readiness Ring
+      {/* Error State */}
+      {loadError && (
+        <div
+          role="alert"
+          className="perch-card p-5 border-[#EF4444]/40 bg-[#EF4444]/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <p className="text-sm text-[var(--perch-ink)]">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void loadHomeData()}
+            className="perch-btn inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium border border-[var(--perch-border)] bg-[var(--perch-surface)] text-[var(--perch-ink)] cursor-pointer shrink-0"
+          >
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
+
+      {/* 4-Step Guided Flow (Flat Hairline Rows — Single Elevation) */}
+      <section className="perch-card overflow-hidden">
+        <div className="px-6 py-5 border-b border-[var(--perch-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <h2 className="font-heading text-base sm:text-lg font-semibold text-[var(--perch-ink)]">
+              Interview preparation workflow
             </h2>
             <p className="text-sm text-[var(--perch-ink-muted)]">
-              Reflects verified CV alignment, role fit, and mock interview evidence.
+              Job fit, scam safety, live practice, and answer coaching in one place.
             </p>
           </div>
-
-          <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6 py-2">
-            <ReadinessRing value={workspace?.readinessScore ?? 0} />
-            <div className="space-y-2 text-center sm:text-left lg:text-center xl:text-left">
-              <p className="font-heading text-base font-semibold text-[var(--perch-ink)]">
-                Baseline: {workspace?.readinessScore ?? 0} / 100
-              </p>
-              <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed">
-                Readiness scores are updated only by server-side interview and match evaluations.
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-[var(--perch-border)] flex items-center justify-between text-xs text-[var(--perch-ink-muted)]">
-            <span>Preferred language: {profile?.preferredLanguage ?? workspace?.preferredLanguage ?? 'en'}</span>
-            <button
-              type="button"
-              onClick={() => onNavigate('progress')}
-              className="font-medium text-[#10B981] hover:underline cursor-pointer"
-            >
-              View progress details
-            </button>
-          </div>
-        </div>
-
-        {/* Next Steps Cards */}
-        <div className="lg:col-span-7 flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-heading text-lg font-semibold text-[var(--perch-ink)]">
-              Next steps
-            </h2>
-            <span className="text-xs text-[var(--perch-ink-muted)]">
-              {cvs.length > 0 ? 'Profile & CV saved' : 'Profile needs attention'}
+          {!loading && (
+            <span className="text-xs font-semibold text-[var(--perch-ink-muted)] tabular-nums shrink-0">
+              {completedCount} of 4 complete
             </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 flex-1">
-            {dynamicNextSteps.map((step) => (
-              <div
-                key={step.number}
-                className="perch-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1.5 max-w-lg">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-heading text-sm font-bold text-[#F59E0B] tabular-nums">
-                      {step.number}
-                    </span>
-                    <h3 className="font-heading text-base font-semibold text-[var(--perch-ink)]">
-                      {step.title}
-                    </h3>
-                  </div>
-                  <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate(step.targetPage)}
-                  className="perch-btn inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium border border-[var(--perch-border)] bg-[var(--perch-surface-subtle)] hover:bg-[#10B981] hover:text-white hover:border-[#10B981] text-[var(--perch-ink)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
-                >
-                  <span>{step.actionLabel}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Private Data Collections Overview */}
-      <section className="perch-card p-6 sm:p-7 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="font-heading text-base font-semibold text-[var(--perch-ink)]">
-              Private data collections
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--perch-ink-muted)]">
-              Scoped strictly to your signed-in account.
-            </p>
-          </div>
-          {countsError && (
-            <button
-              type="button"
-              onClick={() => void loadWorkspaceData()}
-              className="perch-btn inline-flex items-center gap-2 px-4 py-2 text-xs font-medium border border-[var(--perch-border)] text-[var(--perch-ink)] cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Retry</span>
-            </button>
           )}
         </div>
 
-        {countsError ? (
-          <p className="text-sm text-[#EF4444]">{countsError}</p>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {USER_SUBCOLLECTIONS.map((colName) => (
-              <div
-                key={colName}
-                className="p-4 rounded-[16px] border border-[var(--perch-border)] bg-[var(--perch-bg)]/60 flex items-center justify-between gap-2"
-              >
-                <span className="text-sm font-medium text-[var(--perch-ink)] truncate">
-                  {COLLECTION_LABELS[colName]}
-                </span>
-                {loadingCounts ? (
-                  <span className="h-5 w-6 rounded bg-[var(--perch-surface-subtle)] animate-pulse" />
-                ) : (
-                  <span className="font-heading text-sm font-semibold text-[var(--perch-ink-muted)] tabular-nums">
-                    {counts[colName]}
-                  </span>
-                )}
+        {loading ? (
+          <div className="divide-y divide-[var(--perch-border)]" aria-busy="true">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="p-6 flex items-center justify-between gap-4">
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-44 rounded bg-[var(--perch-surface-subtle)] animate-pulse" />
+                  <div className="h-3.5 w-80 max-w-full rounded bg-[var(--perch-surface-subtle)] animate-pulse" />
+                </div>
+                <div className="h-9 w-28 rounded-lg bg-[var(--perch-surface-subtle)] animate-pulse" />
               </div>
             ))}
           </div>
+        ) : (
+          <ol className="divide-y divide-[var(--perch-border)]">
+            {steps.map((step, idx) => {
+              const isNextStep =
+                firstIncompleteIndex !== -1 ? idx === firstIncompleteIndex : idx === 2;
+              return (
+                <li
+                  key={step.stepNumber}
+                  className={`px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
+                    isNextStep ? 'bg-[#10B981]/[0.04]' : ''
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="mt-0.5 shrink-0">
+                      {step.done ? (
+                        <CheckCircle2
+                          className="w-5 h-5 text-[#10B981]"
+                          aria-label="Completed"
+                        />
+                      ) : isNextStep ? (
+                        <CircleDot
+                          className="w-5 h-5 text-[#D97706]"
+                          aria-label="Next step"
+                        />
+                      ) : (
+                        <span className="w-5 h-5 rounded-full border border-[var(--perch-border)] text-xs font-semibold text-[var(--perch-ink-muted)] inline-flex items-center justify-center tabular-nums">
+                          {step.stepNumber}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-heading text-sm sm:text-base font-semibold text-[var(--perch-ink)]">
+                          {step.stepNumber}. {step.title}
+                        </h3>
+                        <span aria-hidden="true" className="text-[var(--perch-ink-muted)]">
+                          ·
+                        </span>
+                        <span
+                          className={`text-xs font-medium ${
+                            step.done
+                              ? 'text-[#10B981]'
+                              : isNextStep
+                                ? 'text-[#D97706]'
+                                : 'text-[var(--perch-ink-muted)]'
+                          }`}
+                        >
+                          {step.done ? 'Done' : isNextStep ? 'Next' : 'Pending'}
+                        </span>
+                      </div>
+                      <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed">
+                        {step.summary}
+                      </p>
+                    </div>
+                  </div>
+
+                  {isNextStep ? (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(step.targetPage)}
+                      className="perch-btn inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                    >
+                      <span>{step.actionLabel}</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(step.targetPage)}
+                      className="perch-btn inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium border border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)] text-[var(--perch-ink)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+                    >
+                      <span>{step.actionLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         )}
       </section>
+
+      {/* Latest Scorecard & Practice Next Focus */}
+      {!loading && latestScored?.scorecard && (
+        <section className="perch-card overflow-hidden">
+          <div className="px-6 py-5 border-b border-[var(--perch-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-[#10B981]">
+                Latest practice scorecard · Advisory only
+              </p>
+              <h2 className="font-heading text-lg font-semibold text-[var(--perch-ink)]">
+                {latestScored.jobTitle} · {latestScored.company}
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-5 shrink-0">
+              <div className="text-right">
+                <p className="text-xs text-[var(--perch-ink-muted)]">Practice score</p>
+                <p className="font-heading text-2xl font-bold text-[#10B981] tabular-nums">
+                  {latestScored.scorecard.overall}
+                  <span className="text-sm font-normal text-[var(--perch-ink-muted)]"> / 100</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('interviews')}
+                className="perch-btn inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)] text-[var(--perch-ink)] cursor-pointer whitespace-nowrap"
+              >
+                <span>Open scorecard</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="p-6 space-y-3">
+            <h3 className="font-heading text-sm font-semibold text-[var(--perch-ink)]">
+              Focus areas for next session
+            </h3>
+            <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {latestScored.scorecard.practiceNext.map((item, idx) => (
+                <li
+                  key={idx}
+                  className="text-sm text-[var(--perch-ink-muted)] leading-relaxed flex items-start gap-2.5"
+                >
+                  <span className="font-heading text-xs font-bold text-[#D97706] mt-0.5 tabular-nums shrink-0">
+                    0{idx + 1}.
+                  </span>
+                  <span className="text-[var(--perch-ink)]">{item}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

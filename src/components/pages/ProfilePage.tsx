@@ -6,6 +6,7 @@ import {
   Circle,
   Edit3,
   FileText,
+  Loader2,
   Plus,
   Trash2,
   Upload,
@@ -18,6 +19,8 @@ import {
   type ParsedCvData,
   type PreferredLanguage,
 } from '../../../shared/cv';
+import type { AiStatusResponse } from '../../shared/errors';
+import { authedFetch } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import {
   deleteAllUserCvs,
@@ -33,7 +36,6 @@ import { sanitizeSalaryPkr, sanitizeTargetRoles } from '../../lib/validation';
 import { CvReviewEditor } from '../CvReviewEditor';
 import { CvUploadDropzone } from '../CvUploadDropzone';
 import { PageSkeleton } from '../EmptyStatePanel';
-import { UrduText } from '../UrduText';
 
 type CvPanelMode =
   | { type: 'list' }
@@ -50,7 +52,7 @@ const EXPERIENCE_OPTIONS: { value: ExperienceLevel; label: string }[] = [
 
 const LANGUAGE_OPTIONS: { value: PreferredLanguage; label: string }[] = [
   { value: 'en', label: 'English' },
-  { value: 'ur', label: 'Urdu (اردو)' },
+  { value: 'ur', label: 'Urdu' },
   { value: 'roman_ur', label: 'Roman Urdu' },
 ];
 
@@ -94,6 +96,36 @@ export function ProfilePage() {
   const [savingCv, setSavingCv] = useState(false);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
+
+  // Developer-only AI status diagnostics (dev only)
+  const [checkingAiStatus, setCheckingAiStatus] = useState(false);
+  const [aiStatusResult, setAiStatusResult] = useState<AiStatusResponse | null>(null);
+  const [aiStatusError, setAiStatusError] = useState<string | null>(null);
+
+  const handleCheckAiStatus = async () => {
+    setCheckingAiStatus(true);
+    setAiStatusError(null);
+    try {
+      const response = await authedFetch('/api/ai/status');
+      const data = (await response.json().catch(() => null)) as
+        | AiStatusResponse
+        | { error?: string }
+        | null;
+      if (!response.ok || !Array.isArray(data)) {
+        const errMsg =
+          data && !Array.isArray(data) && typeof data.error === 'string'
+            ? data.error
+            : 'Unable to check AI status right now.';
+        setAiStatusError(errMsg);
+        return;
+      }
+      setAiStatusResult(data);
+    } catch {
+      setAiStatusError('Unable to reach the AI status endpoint.');
+    } finally {
+      setCheckingAiStatus(false);
+    }
+  };
 
   useEffect(() => {
     if (!profile) return;
@@ -300,25 +332,22 @@ export function ProfilePage() {
     <div className="space-y-8">
       <div className="space-y-1.5">
         <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[var(--perch-ink)]">
-          Profile & CVs
+          Profile &amp; CVs
         </h1>
         <p className="text-sm text-[var(--perch-ink-muted)]">
           Manage your career preferences and review your saved CVs.
         </p>
-        <UrduText className="text-base text-[var(--perch-ink)]">
-          اپنا پروفائل اور سی وی یہاں اپ ڈیٹ کریں
-        </UrduText>
       </div>
 
       {/* Client-side Profile Completeness Checklist */}
-      <section className="perch-card p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <section className="perch-card overflow-hidden">
+        <div className="px-6 py-4 border-b border-[var(--perch-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="font-heading text-base font-semibold text-[var(--perch-ink)]">
-              Profile completeness checklist
+              Profile completeness
             </h2>
             <p className="text-xs text-[var(--perch-ink-muted)]">
-              Local checklist only — not stored and not a readiness score.
+              Calculated from your profile and active CV.
             </p>
           </div>
           <span className="text-xs font-semibold text-[var(--perch-ink-muted)] tabular-nums">
@@ -326,12 +355,9 @@ export function ProfilePage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--perch-border)]">
           {checklistItems.map((item) => (
-            <div
-              key={item.label}
-              className="p-3.5 rounded-[12px] border border-[var(--perch-border)] bg-[var(--perch-bg)]/60 flex items-center gap-2.5"
-            >
+            <div key={item.label} className="px-4 py-3.5 flex items-center gap-2.5">
               {item.done ? (
                 <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" aria-hidden="true" />
               ) : (
@@ -755,6 +781,76 @@ export function ProfilePage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Developer-only AI diagnostics (hidden in production) */}
+      {import.meta.env.DEV && (
+        <section className="perch-card p-6 sm:p-7 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="font-heading text-base font-bold text-[var(--perch-ink)]">
+                Developer settings
+              </h2>
+              <p className="text-xs text-[var(--perch-ink-muted)]">
+                Visible only when NODE_ENV is not production. Runs one tiny test call via{' '}
+                <code className="font-mono">GET /api/ai/status</code> (max 5/min).
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={checkingAiStatus}
+              onClick={() => void handleCheckAiStatus()}
+              className="perch-btn inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)] text-[var(--perch-ink)] disabled:opacity-60 cursor-pointer"
+            >
+              {checkingAiStatus && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+              <span>{checkingAiStatus ? 'Checking...' : 'Check AI status'}</span>
+            </button>
+          </div>
+
+          {aiStatusError && (
+            <p className="text-xs text-[#EF4444]" role="alert">
+              {aiStatusError}
+            </p>
+          )}
+
+          {aiStatusResult && (
+            <div className="overflow-x-auto rounded-[12px] border border-[var(--perch-border)] bg-[var(--perch-bg)]">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[var(--perch-border)] text-[var(--perch-ink-muted)]">
+                  <tr>
+                    <th scope="col" className="px-3.5 py-2 font-semibold">
+                      Role
+                    </th>
+                    <th scope="col" className="px-3.5 py-2 font-semibold">
+                      Model
+                    </th>
+                    <th scope="col" className="px-3.5 py-2 font-semibold">
+                      Status
+                    </th>
+                    <th scope="col" className="px-3.5 py-2 font-semibold">
+                      Error code
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--perch-border)] font-mono">
+                  {aiStatusResult.map((row) => (
+                    <tr key={`${row.role}-${row.model}`}>
+                      <td className="px-3.5 py-2 text-[var(--perch-ink)]">{row.role}</td>
+                      <td className="px-3.5 py-2 text-[var(--perch-ink)]">{row.model}</td>
+                      <td className="px-3.5 py-2">
+                        <span className={row.ok ? 'text-[#10B981]' : 'text-[#EF4444]'}>
+                          {row.ok ? 'OK' : 'Failed'}
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-2 text-[var(--perch-ink-muted)]">
+                        {row.errorCode ?? '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

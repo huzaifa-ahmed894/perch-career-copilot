@@ -2,38 +2,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --perch-bg: #F7F9FB;
+  --perch-bg: #F8FAFC;
   --perch-surface: #FFFFFF;
-  --perch-surface-subtle: #EEF3F7;
-  --perch-ink: #0F1B2D;
+  --perch-surface-subtle: #F1F5F9;
+  --perch-ink: #0F172A;
   --perch-ink-muted: #475569;
-  --perch-border: rgba(15, 27, 45, 0.08);
+  --perch-border: rgba(15, 23, 42, 0.09);
   --perch-emerald: #10B981;
   --perch-emerald-hover: #059669;
-  --perch-amber: #F59E0B;
-  --perch-coral: #EF4444;
-  --perch-radius: 16px;
-  --perch-shadow: 0 10px 30px -12px rgba(15, 27, 45, 0.08), 0 2px 6px -2px rgba(15, 27, 45, 0.04);
+  --perch-amber: #D97706;
+  --perch-coral: #DC2626;
+  --perch-radius: 12px;
+  --perch-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .dark {
-  --perch-bg: #0F1B2D;
-  --perch-surface: #16243A;
-  --perch-surface-subtle: #1D2E49;
-  --perch-ink: #F7F9FB;
+  --perch-bg: #0B1120;
+  --perch-surface: #111827;
+  --perch-surface-subtle: #1E293B;
+  --perch-ink: #F8FAFC;
   --perch-ink-muted: #94A3B8;
-  --perch-border: rgba(247, 249, 251, 0.1);
+  --perch-border: rgba(248, 250, 252, 0.1);
   --perch-emerald: #10B981;
   --perch-emerald-hover: #34D399;
   --perch-amber: #F59E0B;
   --perch-coral: #EF4444;
-  --perch-radius: 16px;
-  --perch-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45), 0 2px 8px -2px rgba(0, 0, 0, 0.25);
+  --perch-radius: 12px;
+  --perch-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 @layer base {
   html {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--perch-bg);
     color: var(--perch-ink);
     color-scheme: light;
@@ -60,7 +60,11 @@
 }
 
 .font-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .font-urdu {
@@ -80,12 +84,42 @@
 }
 
 .perch-btn {
-  border-radius: var(--perch-radius);
+  border-radius: 10px;
   transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .perch-btn:active:not(:disabled) {
   transform: scale(0.985);
+}
+
+@keyframes perch-orb-speak {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.14;
+  }
+}
+
+@keyframes perch-orb-listen {
+  0%, 100% {
+    transform: scale(0.98);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.4;
+  }
+}
+
+.perch-orb-speaking {
+  animation: perch-orb-speak 1.35s ease-in-out infinite;
+}
+
+.perch-orb-listening {
+  animation: perch-orb-listen 2.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

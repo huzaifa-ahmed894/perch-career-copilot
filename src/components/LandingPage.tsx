@@ -1,29 +1,25 @@
 import { AlertCircle, ArrowRight, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { UrduText } from './UrduText';
 
 const STEPS = [
   {
     number: '01.',
-    title: 'Match roles that fit your reality',
-    urduTitle: 'اپنی صلاحیت کے مطابق نوکریاں تلاش کریں',
+    title: 'Job Fit & Scam Check',
     description:
-      'Compare job requirements across Pakistan and remote teams against your actual skills, with honest fit notes and clear scam checks.',
+      'Compare any job posting against your CV for a deterministic skill-match breakdown, clear gap notes, and automated scam-signal detection.',
   },
   {
     number: '02.',
-    title: 'Build tailored application packs',
-    urduTitle: 'ہر عہدے کے لیے موزوں درخواست تیار کریں',
+    title: 'Live Mock Interviews',
     description:
-      'Keep role-specific CVs and application notes organized in your private workspace. Nothing is ever marked Applied unless you submit it.',
+      'Practice structured 8-question voice or text interviews with Ayesha tailored to the exact role, with live turn-by-turn transcripts.',
   },
   {
     number: '03.',
-    title: 'Practice bilingual interviews calmly',
-    urduTitle: 'انگریزی، اردو یا رومن اردو میں مشق کریں',
+    title: 'Scorecard & Answer Coaching',
     description:
-      'Rehearse structured interviews in English, Urdu, or Roman Urdu and track steady readiness improvements over time.',
+      'Review weighted rubric scores across five skills, inspect verbatim quotes from brief answers, and copy stronger ways to phrase them.',
   },
 ];
 
@@ -34,8 +30,8 @@ export function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[var(--perch-bg)] text-[var(--perch-ink)]">
       {/* 3-Zone Top Bar */}
-      <header className="w-full border-b border-[var(--perch-border)] bg-[var(--perch-surface)]/80 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-8">
+      <header className="w-full border-b border-[var(--perch-border)] bg-[var(--perch-surface)]/90 backdrop-blur-sm sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#top"
             className="font-heading text-xl font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] rounded-lg"
@@ -54,16 +50,16 @@ export function LandingPage() {
               How It Works
             </a>
             <a
-              href="#bilingual"
+              href="#approach"
               className="hover:text-[var(--perch-ink)] transition-colors whitespace-nowrap shrink-0"
             >
-              Bilingual Prep
+              Coaching
             </a>
             <a
               href="#privacy"
               className="hover:text-[var(--perch-ink)] transition-colors whitespace-nowrap shrink-0"
             >
-              Privacy & Honesty
+              Privacy
             </a>
           </nav>
 
@@ -72,7 +68,7 @@ export function LandingPage() {
               type="button"
               onClick={signInWithGoogle}
               disabled={isSigningIn}
-              className="perch-btn px-5 py-2.5 text-sm font-semibold bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:ring-offset-2"
+              className="perch-btn px-5 py-2 text-sm font-semibold bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:ring-offset-2"
             >
               {isSigningIn ? 'Signing in...' : 'Sign in'}
             </button>
@@ -87,23 +83,19 @@ export function LandingPage() {
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
               <div className="space-y-4">
                 <p className="text-sm font-medium text-[#10B981]">
-                  Career coach for Pakistani job seekers
+                  Structured interview preparation
                 </p>
                 <h1
-                  className="font-heading font-bold tracking-tight text-[var(--perch-ink)] leading-[1.12]"
-                  style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)', textWrap: 'balance' }}
+                  className="font-heading font-bold tracking-tight text-[var(--perch-ink)] leading-[1.1]"
+                  style={{ fontSize: 'clamp(2.25rem, 4vw, 3.35rem)', textWrap: 'balance' }}
                 >
                   Prepare for your next role with calm, honest structure.
                 </h1>
                 <p className="text-base sm:text-lg text-[var(--perch-ink-muted)] leading-relaxed max-w-xl">
-                  Perch helps you organize job matches, tailored applications, and mock interviews in
-                  English, Urdu, and Roman Urdu — without guesswork or empty promises.
+                  Check how your CV matches real postings, catch job scams before applying,
+                  practice live voice interviews with Ayesha, and refine weak answers with concrete
+                  coaching.
                 </p>
-                <div className="pt-1">
-                  <UrduText className="text-lg sm:text-xl text-[var(--perch-ink)]">
-                    چلو شروع کریں — اپنے کیریئر کی تیاری پرسکون اور منظم انداز میں کریں
-                  </UrduText>
-                </div>
               </div>
 
               {authError && (
@@ -128,35 +120,35 @@ export function LandingPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-wrap items-center gap-4 pt-1">
                 <button
                   type="button"
                   onClick={signInWithGoogle}
                   disabled={isSigningIn}
-                  className="perch-btn inline-flex items-center justify-center gap-3 px-7 py-3.5 bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white text-base font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:ring-offset-2"
+                  className="perch-btn inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-white text-sm sm:text-base font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:ring-offset-2"
                 >
                   <span>{isSigningIn ? 'Connecting with Google...' : 'Sign in with Google'}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <span className="text-sm text-[var(--perch-ink-muted)]">
-                  Chalo shuru karein · Private workspace
+                  Private personal workspace
                 </span>
               </div>
 
               <div className="pt-4 border-t border-[var(--perch-border)] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-[var(--perch-ink-muted)]">
-                <span>English · Urdu · Roman Urdu</span>
-                <span aria-hidden="true">/</span>
-                <span>Private per-user storage</span>
-                <span aria-hidden="true">/</span>
-                <span>No fake status claims</span>
+                <span>Deterministic job matching</span>
+                <span aria-hidden="true">·</span>
+                <span>Scam protection</span>
+                <span aria-hidden="true">·</span>
+                <span>Voice &amp; text mock interviews</span>
               </div>
             </div>
 
             <div className="lg:col-span-6 flex">
-              <div className="relative w-full min-h-[300px] lg:min-h-[460px] rounded-[16px] overflow-hidden border border-[var(--perch-border)] bg-gradient-to-br from-[#0F1B2D] via-[#16243A] to-[#10B981]/30 shadow-[var(--perch-shadow)]">
+              <div className="relative w-full min-h-[300px] lg:min-h-[440px] rounded-[12px] overflow-hidden border border-[var(--perch-border)] bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#10B981]/25">
                 <img
                   src="/src/assets/images/hero_perch_workspace_1796581821922.webp"
-                  alt="Calm sunlit study desk with a navy notebook, brass pen, ceramic mug, and green indoor plant"
+                  alt="Calm sunlit study desk with a navy notebook, pen, ceramic mug, and indoor plant"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -165,14 +157,14 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 3-Step Explanation */}
+        {/* 3-Step Workflow */}
         <section
           id="how-it-works"
-          className="border-t border-[var(--perch-border)] bg-[var(--perch-surface)]/55 py-16 lg:py-20"
+          className="border-t border-[var(--perch-border)] bg-[var(--perch-surface)] py-16 lg:py-20"
         >
           <div className="max-w-6xl mx-auto px-6 space-y-10">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-sm font-medium text-[#10B981]">Three steps · Aasan aur seedha</p>
+            <div className="max-w-2xl space-y-2.5">
+              <p className="text-sm font-medium text-[#10B981]">Workflow</p>
               <h2
                 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[var(--perch-ink)]"
                 style={{ textWrap: 'balance' }}
@@ -183,42 +175,39 @@ export function LandingPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {STEPS.map((step) => (
-                <article key={step.number} className="perch-card p-6 sm:p-7 flex flex-col gap-4">
-                  <span className="font-heading text-sm font-bold text-[#F59E0B] tabular-nums">
+                <article
+                  key={step.number}
+                  className="rounded-[12px] border border-[var(--perch-border)] bg-[var(--perch-bg)]/50 p-6 sm:p-7 flex flex-col gap-3.5"
+                >
+                  <span className="font-heading text-sm font-bold text-[#D97706] tabular-nums">
                     {step.number}
                   </span>
                   <h3 className="font-heading text-lg font-semibold text-[var(--perch-ink)]">
                     {step.title}
                   </h3>
-                  <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed flex-1">
+                  <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed">
                     {step.description}
                   </p>
-                  <div className="pt-2 border-t border-[var(--perch-border)]">
-                    <UrduText className="text-sm text-[var(--perch-ink)]">
-                      {step.urduTitle}
-                    </UrduText>
-                  </div>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Bilingual & Privacy Principles */}
-        <section id="bilingual" className="py-16 lg:py-20">
+        {/* Coaching & Privacy Principles */}
+        <section id="approach" className="py-16 lg:py-20 border-t border-[var(--perch-border)]">
           <div className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-3">
-              <p className="text-sm font-medium text-[#10B981]">Grounded coaching</p>
+              <p className="text-sm font-medium text-[#10B981]">Grounded feedback</p>
               <h2
                 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-[var(--perch-ink)]"
                 style={{ textWrap: 'balance' }}
               >
-                Speak in the language you think best in.
+                Practice with honest evaluation, not generic praise.
               </h2>
               <p className="text-sm sm:text-base text-[var(--perch-ink-muted)] leading-relaxed">
-                Whether you are preparing for a software role in Lahore, a remote product interview,
-                or your first graduate trainee assessment, Perch respects your context and keeps
-                your data strictly yours.
+                Every score is tied directly to what you said in your interview, your saved CV, and
+                the requirements of the role you are targeting.
               </p>
             </div>
 
@@ -228,17 +217,17 @@ export function LandingPage() {
                   Private by architecture
                 </h3>
                 <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed">
-                  Every document lives inside your personal workspace path and is protected by
-                  authenticated database rules. Other users cannot read or list your records.
+                  Your CVs, job posts, transcripts, and scorecards live inside your private account
+                  path protected by authenticated database rules.
                 </p>
               </div>
               <div className="perch-card p-6 space-y-2.5">
                 <h3 className="font-heading text-base font-semibold text-[var(--perch-ink)]">
-                  Honest status & research
+                  Advisory practice metrics
                 </h3>
                 <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed">
-                  Applications are never labelled Applied unless you confirm them, and AI-assisted
-                  company notes are always marked unverified for your review.
+                  Job matches use transparent skill overlap math, scam checks warn before you share
+                  personal details, and scorecards focus strictly on answer craft.
                 </p>
               </div>
             </div>
@@ -247,18 +236,18 @@ export function LandingPage() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-[var(--perch-border)] bg-[var(--perch-surface)]/50">
-        <div className="max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[var(--perch-ink-muted)]">
+      <footer className="border-t border-[var(--perch-border)] bg-[var(--perch-surface)]">
+        <div className="max-w-6xl mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[var(--perch-ink-muted)]">
           <div className="flex items-center gap-3">
             <span className="font-heading font-semibold text-[var(--perch-ink)]">Perch</span>
             <span aria-hidden="true">·</span>
-            <span>English · Urdu · Roman Urdu</span>
+            <span>Career preparation workspace</span>
           </div>
 
           <button
             type="button"
             onClick={toggleTheme}
-            className="perch-btn inline-flex items-center gap-2 px-4 py-2 text-xs font-medium border border-[var(--perch-border)] bg-[var(--perch-surface)] text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+            className="perch-btn inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-[var(--perch-border)] bg-[var(--perch-bg)] text-[var(--perch-ink)] hover:bg-[var(--perch-surface-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
             aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
           >
             {resolvedTheme === 'dark' ? (
@@ -268,7 +257,7 @@ export function LandingPage() {
               </>
             ) : (
               <>
-                <Moon className="w-3.5 h-3.5 text-[#0F1B2D]" aria-hidden="true" />
+                <Moon className="w-3.5 h-3.5 text-[#0F172A]" aria-hidden="true" />
                 <span>Dark mode</span>
               </>
             )}

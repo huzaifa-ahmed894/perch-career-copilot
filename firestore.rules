@@ -45,6 +45,10 @@ service cloud.firestore {
       return val == null || (val is string && val.size() <= maxLen);
     }
 
+    function isValidHttpUrl(val, maxLen) {
+      return val is string && val.size() >= 8 && val.size() <= maxLen && val.matches('^https?://[^\\s]+$');
+    }
+
     // --- Validation Blueprints ---
     function isValidUserWorkspace(data, uid) {
       return data.keys().hasAll(['uid', 'preferredLanguage', 'readinessScore', 'createdAt', 'updatedAt'])
@@ -200,9 +204,133 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Per-element validation inside lists is enforced by server sanitizer & client validation.
+    function isValidParsedJobMap(parsed) {
+      return parsed is map
+        && parsed.keys().hasAll([
+          'title',
+          'company',
+          'location',
+          'employmentType',
+          'seniority',
+          'requiredSkills',
+          'niceToHaveSkills',
+          'applyMethod',
+          'applyEmail',
+          'applyUrl',
+          'salaryText',
+          'summary',
+          'parseConfidence',
+          'warnings'
+        ])
+        && parsed.keys().hasOnly([
+          'title',
+          'company',
+          'location',
+          'employmentType',
+          'seniority',
+          'requiredSkills',
+          'niceToHaveSkills',
+          'applyMethod',
+          'applyEmail',
+          'applyUrl',
+          'salaryText',
+          'summary',
+          'parseConfidence',
+          'warnings'
+        ])
+        && parsed.title is string && parsed.title.size() >= 1 && parsed.title.size() <= 160
+        && isNullableBoundedString(parsed.company, 120)
+        && isNullableBoundedString(parsed.location, 120)
+        && isNullableBoundedString(parsed.employmentType, 60)
+        && parsed.seniority in ['fresh_graduate', 'early_career', 'mid_level', 'senior', 'unknown']
+        && parsed.requiredSkills is list
+        && parsed.requiredSkills.size() <= 30
+        && (parsed.requiredSkills.size() == 0 || (parsed.requiredSkills[0] is string && parsed.requiredSkills[0].size() <= 60))
+        && parsed.niceToHaveSkills is list
+        && parsed.niceToHaveSkills.size() <= 30
+        && (parsed.niceToHaveSkills.size() == 0 || (parsed.niceToHaveSkills[0] is string && parsed.niceToHaveSkills[0].size() <= 60))
+        && parsed.applyMethod in ['email', 'link', 'form', 'whatsapp', 'unknown']
+        && isNullableBoundedString(parsed.applyEmail, 160)
+        && (parsed.applyUrl == null || isValidHttpUrl(parsed.applyUrl, 500))
+        && isNullableBoundedString(parsed.salaryText, 120)
+        && isNullableBoundedString(parsed.summary, 1000)
+        && parsed.parseConfidence in ['high', 'medium', 'low']
+        && parsed.warnings is list
+        && parsed.warnings.size() <= 10
+        && (parsed.warnings.size() == 0 || (parsed.warnings[0] is string && parsed.warnings[0].size() <= 240));
+    }
+
+    function isValidScamReportMap(report) {
+      return report is map
+        && report.keys().hasAll([
+          'riskLevel',
+          'rulesRiskLevel',
+          'modelRiskLevel',
+          'ruleFlags',
+          'redFlags',
+          'safeSigns',
+          'advice',
+          'disclaimer'
+        ])
+        && report.keys().hasOnly([
+          'riskLevel',
+          'rulesRiskLevel',
+          'modelRiskLevel',
+          'ruleFlags',
+          'redFlags',
+          'safeSigns',
+          'advice',
+          'disclaimer',
+          'aiUnavailable'
+        ])
+        && report.riskLevel in ['low', 'medium', 'high']
+        && report.rulesRiskLevel in ['low', 'medium', 'high']
+        && (report.modelRiskLevel == null || report.modelRiskLevel in ['low', 'medium', 'high'])
+        && report.ruleFlags is list
+        && report.ruleFlags.size() <= 12
+        && (report.ruleFlags.size() == 0 || report.ruleFlags[0] is map)
+        && report.redFlags is list
+        && report.redFlags.size() <= 12
+        && (report.redFlags.size() == 0 || report.redFlags[0] is map)
+        && report.safeSigns is list
+        && report.safeSigns.size() <= 12
+        && (report.safeSigns.size() == 0 || (report.safeSigns[0] is string && report.safeSigns[0].size() <= 240))
+        && report.advice is list
+        && report.advice.size() <= 6
+        && (report.advice.size() == 0 || (report.advice[0] is string && report.advice[0].size() <= 240))
+        && report.disclaimer is string && report.disclaimer.size() <= 240
+        && (!('aiUnavailable' in report) || report.aiUnavailable is bool);
+    }
+
     function isValidJobEntry(data, uid) {
-      return data.keys().hasAll(['ownerUid', 'title', 'company', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'title', 'company', 'location', 'status', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll([
+          'ownerUid',
+          'title',
+          'company',
+          'status',
+          'source',
+          'rawText',
+          'parsed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'title',
+          'company',
+          'location',
+          'status',
+          'source',
+          'sourceUrl',
+          'rawText',
+          'parsed',
+          'scamRiskLevel',
+          'scamCheckedAt',
+          'scamReport',
+          'createdAt',
+          'updatedAt'
+        ])
         && isValidId(data.ownerUid)
         && data.ownerUid == uid
         && data.ownerUid == request.auth.uid
@@ -210,19 +338,102 @@ service cloud.firestore {
         && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
         && (!('location' in data) || (data.location is string && data.location.size() <= 120))
         && data.status in ['saved', 'preparing', 'closed']
+        && data.source in ['pasted', 'sample', 'manual']
+        && (!('sourceUrl' in data) || isValidHttpUrl(data.sourceUrl, 500))
+        && data.rawText is string && data.rawText.size() >= 1 && data.rawText.size() <= 8000
+        && isValidParsedJobMap(data.parsed)
+        && (!('scamRiskLevel' in data) || data.scamRiskLevel in ['low', 'medium', 'high'])
+        && (!('scamCheckedAt' in data) || data.scamCheckedAt is timestamp)
+        && (!('scamReport' in data) || isValidScamReportMap(data.scamReport))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
+    function isValidMatchComponents(comp) {
+      return comp is map
+        && comp.keys().hasAll([
+          'requiredCoverage',
+          'niceCoverage',
+          'levelFit',
+          'requiredWeight',
+          'niceWeight',
+          'levelWeight'
+        ])
+        && comp.keys().hasOnly([
+          'requiredCoverage',
+          'niceCoverage',
+          'levelFit',
+          'requiredWeight',
+          'niceWeight',
+          'levelWeight'
+        ])
+        && comp.requiredCoverage is number && comp.requiredCoverage >= 0 && comp.requiredCoverage <= 1
+        && comp.niceCoverage is number && comp.niceCoverage >= 0 && comp.niceCoverage <= 1
+        && comp.levelFit is number && comp.levelFit >= 0 && comp.levelFit <= 1
+        && comp.requiredWeight is number && comp.requiredWeight >= 0 && comp.requiredWeight <= 1
+        && comp.niceWeight is number && comp.niceWeight >= 0 && comp.niceWeight <= 1
+        && comp.levelWeight is number && comp.levelWeight >= 0 && comp.levelWeight <= 1;
+    }
+
     function isValidMatchEntry(data, uid) {
-      return data.keys().hasAll(['ownerUid', 'jobId', 'unverifiedCompanyNote', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'jobId', 'summary', 'unverifiedCompanyNote', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll([
+          'ownerUid',
+          'jobId',
+          'score',
+          'components',
+          'matchedSkills',
+          'missingSkills',
+          'niceToHaveMatched',
+          'reasons',
+          'suggestions',
+          'levelFit',
+          'unverifiedCompanyNote',
+          'computedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'jobId',
+          'score',
+          'components',
+          'matchedSkills',
+          'missingSkills',
+          'niceToHaveMatched',
+          'reasons',
+          'suggestions',
+          'levelFit',
+          'summary',
+          'unverifiedCompanyNote',
+          'computedAt',
+          'createdAt',
+          'updatedAt'
+        ])
         && isValidId(data.ownerUid)
         && data.ownerUid == uid
         && data.ownerUid == request.auth.uid
         && isValidId(data.jobId)
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && isValidMatchComponents(data.components)
+        && data.matchedSkills is list
+        && data.matchedSkills.size() <= 30
+        && (data.matchedSkills.size() == 0 || (data.matchedSkills[0] is string && data.matchedSkills[0].size() <= 60))
+        && data.missingSkills is list
+        && data.missingSkills.size() <= 30
+        && (data.missingSkills.size() == 0 || (data.missingSkills[0] is string && data.missingSkills[0].size() <= 60))
+        && data.niceToHaveMatched is list
+        && data.niceToHaveMatched.size() <= 30
+        && (data.niceToHaveMatched.size() == 0 || (data.niceToHaveMatched[0] is string && data.niceToHaveMatched[0].size() <= 60))
+        && data.reasons is list
+        && data.reasons.size() <= 6
+        && (data.reasons.size() == 0 || (data.reasons[0] is string && data.reasons[0].size() <= 280))
+        && data.suggestions is list
+        && data.suggestions.size() <= 5
+        && (data.suggestions.size() == 0 || (data.suggestions[0] is string && data.suggestions[0].size() <= 280))
+        && data.levelFit is number && data.levelFit >= 0 && data.levelFit <= 1
         && (!('summary' in data) || (data.summary is string && data.summary.size() <= 1000))
         && data.unverifiedCompanyNote is bool
+        && data.computedAt is timestamp
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -236,19 +447,6 @@ service cloud.firestore {
         && isValidId(data.jobId)
         && data.status in ['draft', 'ready', 'submitted']
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
-    function isValidInterviewEntry(data, uid) {
-      return data.keys().hasAll(['ownerUid', 'roleTitle', 'language', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'roleTitle', 'language', 'status', 'createdAt', 'updatedAt'])
-        && isValidId(data.ownerUid)
-        && data.ownerUid == uid
-        && data.ownerUid == request.auth.uid
-        && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 140
-        && data.language in ['en', 'ur', 'roman_ur']
-        && data.status in ['planned', 'in_progress', 'completed']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -346,13 +544,26 @@ service cloud.firestore {
         allow create: if isOwner(uid) && isValidId(jobId)
           && isValidJobEntry(incoming(), uid)
           && hasValidTimestampsOnCreate(incoming())
+          && (!('scamCheckedAt' in incoming()) || incoming().scamCheckedAt == request.time)
           && exists(/databases/$(database)/documents/users/$(uid));
         allow update: if isOwner(uid) && isValidId(jobId)
           && isValidJobEntry(incoming(), uid)
           && incoming().ownerUid == existing().ownerUid
+          && incoming().source == existing().source
           && hasValidTimestampsOnUpdate()
+          && (!('scamCheckedAt' in incoming()) || incoming().scamCheckedAt == request.time)
           && existing().status != 'closed'
-          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'company', 'location', 'status', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'company',
+            'location',
+            'status',
+            'parsed',
+            'scamRiskLevel',
+            'scamCheckedAt',
+            'scamReport',
+            'updatedAt'
+          ]);
         allow delete: if isOwner(uid) && isValidId(jobId);
       }
 
@@ -363,14 +574,29 @@ service cloud.firestore {
         allow create: if isOwner(uid) && isValidId(matchId)
           && isValidMatchEntry(incoming(), uid)
           && hasValidTimestampsOnCreate(incoming())
+          && incoming().computedAt == request.time
           && exists(/databases/$(database)/documents/users/$(uid))
-          && exists(/databases/$(database)/documents/users/$(uid)/jobs/$(incoming().jobId));
+          && existsAfter(/databases/$(database)/documents/users/$(uid)/jobs/$(incoming().jobId));
         allow update: if isOwner(uid) && isValidId(matchId)
           && isValidMatchEntry(incoming(), uid)
           && incoming().ownerUid == existing().ownerUid
           && incoming().jobId == existing().jobId
           && hasValidTimestampsOnUpdate()
-          && incoming().diff(existing()).affectedKeys().hasOnly(['summary', 'unverifiedCompanyNote', 'updatedAt']);
+          && incoming().computedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'score',
+            'components',
+            'matchedSkills',
+            'missingSkills',
+            'niceToHaveMatched',
+            'reasons',
+            'suggestions',
+            'levelFit',
+            'summary',
+            'unverifiedCompanyNote',
+            'computedAt',
+            'updatedAt'
+          ]);
         allow delete: if isOwner(uid) && isValidId(matchId);
       }
 
@@ -395,18 +621,202 @@ service cloud.firestore {
 
       // 6. interviews
       match /interviews/{interviewId} {
+        function isValidInterviewStatsMap(stats) {
+          return stats is map
+            && stats.keys().hasAll([
+              'genderWarnings',
+              'scriptWarnings',
+              'interruptions',
+              'medianReplyLatencySeconds'
+            ])
+            && stats.keys().hasOnly([
+              'genderWarnings',
+              'scriptWarnings',
+              'interruptions',
+              'medianReplyLatencySeconds'
+            ])
+            && stats.genderWarnings is number && stats.genderWarnings >= 0 && stats.genderWarnings <= 100
+            && stats.scriptWarnings is number && stats.scriptWarnings >= 0 && stats.scriptWarnings <= 100
+            && stats.interruptions is number && stats.interruptions >= 0 && stats.interruptions <= 200
+            && stats.medianReplyLatencySeconds is number && stats.medianReplyLatencySeconds >= 0 && stats.medianReplyLatencySeconds <= 600;
+        }
+
+        function isValidTranscriptFirstEntry(entry) {
+          return entry is map
+            && entry.keys().hasAll([
+              'id',
+              'speaker',
+              'rawText',
+              'text',
+              'timestampMs',
+              'questionIndex',
+              'isFollowUp',
+              'replyLatencySeconds',
+              'interrupted',
+              'interruptSource',
+              'scriptWarning',
+              'genderWarning'
+            ])
+            && entry.keys().hasOnly([
+              'id',
+              'speaker',
+              'rawText',
+              'text',
+              'timestampMs',
+              'questionIndex',
+              'isFollowUp',
+              'replyLatencySeconds',
+              'interrupted',
+              'interruptSource',
+              'scriptWarning',
+              'disallowedChars',
+              'genderWarning'
+            ])
+            && entry.id is string && entry.id.size() >= 1 && entry.id.size() <= 64
+            && entry.speaker in ['interviewer', 'candidate']
+            && entry.rawText is string && entry.rawText.size() <= 700
+            && entry.text is string && entry.text.size() <= 700
+            && entry.timestampMs is number && entry.timestampMs >= 0
+            && entry.questionIndex is number && entry.questionIndex >= 0 && entry.questionIndex <= 8
+            && entry.isFollowUp is bool
+            && (entry.replyLatencySeconds == null || (entry.replyLatencySeconds is number && entry.replyLatencySeconds >= 0 && entry.replyLatencySeconds <= 600))
+            && entry.interrupted is bool
+            && (entry.interruptSource == null || entry.interruptSource in ['server_vad', 'local_threshold', 'button'])
+            && entry.scriptWarning is bool
+            && (!('disallowedChars' in entry) || (entry.disallowedChars is string && entry.disallowedChars.size() <= 40))
+            && entry.genderWarning is bool;
+        }
+
+        function isValidScorecardCategory(cat) {
+          return cat is map
+            && cat.keys().hasAll(['id', 'score', 'comment'])
+            && cat.keys().hasOnly(['id', 'score', 'comment'])
+            && cat.id in ['relevance', 'evidence', 'structure', 'roleKnowledge', 'communication']
+            && cat.score is number && cat.score >= 0 && cat.score <= 5
+            && cat.comment is string && cat.comment.size() >= 1 && cat.comment.size() <= 160;
+        }
+
+        function isValidScorecardWeakAnswer(wa) {
+          return wa is map
+            && wa.keys().hasAll(['questionIndex', 'quote', 'whyWeak', 'strongerAnswer'])
+            && wa.keys().hasOnly(['questionIndex', 'quote', 'whyWeak', 'strongerAnswer'])
+            && wa.questionIndex is number && wa.questionIndex >= 1 && wa.questionIndex <= 8
+            && wa.quote is string && wa.quote.size() >= 4 && wa.quote.size() <= 700
+            && wa.whyWeak is string && wa.whyWeak.size() >= 1 && wa.whyWeak.size() <= 240
+            && wa.strongerAnswer is string && wa.strongerAnswer.size() >= 1 && wa.strongerAnswer.size() <= 700;
+        }
+
+        function isValidScorecard(sc) {
+          return sc is map
+            && sc.keys().hasAll([
+              'status',
+              'overall',
+              'categories',
+              'strengths',
+              'weakAnswers',
+              'practiceNext',
+              'model',
+              'generatedAt'
+            ])
+            && sc.keys().hasOnly([
+              'status',
+              'overall',
+              'categories',
+              'strengths',
+              'weakAnswers',
+              'practiceNext',
+              'model',
+              'generatedAt'
+            ])
+            && sc.status == 'ok'
+            && sc.overall is number && sc.overall >= 0 && sc.overall <= 100
+            && sc.categories is list && sc.categories.size() == 5
+            && isValidScorecardCategory(sc.categories[0])
+            && sc.strengths is list && sc.strengths.size() >= 1 && sc.strengths.size() <= 3
+            && sc.strengths[0] is string && sc.strengths[0].size() <= 200
+            && sc.weakAnswers is list && sc.weakAnswers.size() <= 3
+            && (sc.weakAnswers.size() == 0 || isValidScorecardWeakAnswer(sc.weakAnswers[0]))
+            && sc.practiceNext is list && sc.practiceNext.size() == 3
+            && sc.practiceNext[0] is string && sc.practiceNext[0].size() <= 200
+            && sc.model is string && sc.model.size() >= 1 && sc.model.size() <= 80
+            && sc.generatedAt is string && sc.generatedAt.size() >= 1 && sc.generatedAt.size() <= 64;
+        }
+
+        function isValidInterviewEntry(data) {
+          return data.keys().hasAll([
+              'ownerUid',
+              'jobTitle',
+              'company',
+              'language',
+              'mode',
+              'status',
+              'transcript',
+              'durationSeconds',
+              'stats',
+              'createdAt',
+              'endedAt'
+            ])
+            && data.keys().hasOnly([
+              'ownerUid',
+              'jobId',
+              'jobTitle',
+              'company',
+              'language',
+              'mode',
+              'status',
+              'transcript',
+              'durationSeconds',
+              'stats',
+              'scorecard',
+              'createdAt',
+              'endedAt'
+            ])
+            && isValidId(data.ownerUid)
+            && data.ownerUid == uid
+            && data.ownerUid == request.auth.uid
+            && (!('jobId' in data) || isValidId(data.jobId))
+            && data.jobTitle is string && data.jobTitle.size() >= 1 && data.jobTitle.size() <= 160
+            && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
+            && data.language in ['en', 'ur', 'roman_ur', 'mixed']
+            && data.mode in ['voice', 'text']
+            && data.status in ['completed', 'ended_early']
+            && data.transcript is list
+            && data.transcript.size() <= 60
+            && (data.transcript.size() == 0 || isValidTranscriptFirstEntry(data.transcript[0]))
+            && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 600
+            && isValidInterviewStatsMap(data.stats)
+            && (!('scorecard' in data) || isValidScorecard(data.scorecard))
+            && data.createdAt is timestamp
+            && data.endedAt is timestamp;
+        }
+
         allow get: if isOwner(uid) && isValidId(interviewId);
         allow list: if isOwner(uid) && resource.data.ownerUid == request.auth.uid;
         allow create: if isOwner(uid) && isValidId(interviewId)
-          && isValidInterviewEntry(incoming(), uid)
-          && hasValidTimestampsOnCreate(incoming())
+          && isValidInterviewEntry(incoming())
+          && !('scorecard' in incoming())
+          && incoming().createdAt == request.time
+          && incoming().endedAt == request.time
           && exists(/databases/$(database)/documents/users/$(uid));
         allow update: if isOwner(uid) && isValidId(interviewId)
-          && isValidInterviewEntry(incoming(), uid)
+          && isValidInterviewEntry(incoming())
           && incoming().ownerUid == existing().ownerUid
-          && hasValidTimestampsOnUpdate()
-          && existing().status != 'completed'
-          && incoming().diff(existing()).affectedKeys().hasOnly(['roleTitle', 'language', 'status', 'updatedAt']);
+          && incoming().createdAt == existing().createdAt
+          && (
+            (!('scorecard' in existing())
+              && ('scorecard' in incoming())
+              && incoming().endedAt == existing().endedAt
+              && incoming().diff(existing()).affectedKeys().hasOnly(['scorecard']))
+            || (!('scorecard' in incoming())
+              && incoming().endedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'transcript',
+                'durationSeconds',
+                'stats',
+                'endedAt'
+              ]))
+          );
         allow delete: if isOwner(uid) && isValidId(interviewId);
       }
 
