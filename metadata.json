@@ -1,0 +1,6 @@
+{
+  "name": "Perch",
+  "description": "Calm, structured career coach for Pakistani job seekers — job matching, tailored application packs, and bilingual interview prep.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

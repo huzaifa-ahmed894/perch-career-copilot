@@ -1,0 +1,172 @@
+[
+  {
+    "id": "match_01_exact_fullstack_aliases",
+    "description": "Mid-level React/Node developer matching normalized aliases and nice-to-have Docker",
+    "profile": {
+      "skills": ["React.js", "NodeJS", "TypeScript", "Postgres", "Docker"],
+      "experienceLevel": "mid_level",
+      "targetRoles": ["Full Stack Engineer"]
+    },
+    "job": {
+      "title": "Full Stack Software Engineer",
+      "requiredSkills": ["reactjs", "node", "ts", "postgresql"],
+      "niceToHaveSkills": ["docker"],
+      "seniority": "mid_level"
+    },
+    "expectedMin": 95,
+    "expectedMax": 100
+  },
+  {
+    "id": "match_02_data_analyst_excel_powerbi",
+    "description": "Early-career data analyst matching MS Excel & PowerBI aliases with no nice-to-have",
+    "profile": {
+      "skills": ["MS Excel", "PowerBI", "SQL", "Python"],
+      "experienceLevel": "early_career",
+      "targetRoles": ["Data Analyst"]
+    },
+    "job": {
+      "title": "Junior Data Analyst",
+      "requiredSkills": ["Excel", "Power BI", "SQL"],
+      "niceToHaveSkills": [],
+      "seniority": "early_career"
+    },
+    "expectedMin": 95,
+    "expectedMax": 100
+  },
+  {
+    "id": "match_03_partial_skills_same_level",
+    "description": "Fresh graduate with 2 of 4 required skills and equal seniority",
+    "profile": {
+      "skills": ["HTML", "CSS", "JavaScript"],
+      "experienceLevel": "fresh_graduate",
+      "targetRoles": ["Frontend Developer"]
+    },
+    "job": {
+      "title": "Associate Frontend Developer",
+      "requiredSkills": ["js", "react", "css", "typescript"],
+      "niceToHaveSkills": [],
+      "seniority": "fresh_graduate"
+    },
+    "expectedMin": 58,
+    "expectedMax": 68
+  },
+  {
+    "id": "match_04_zero_skills_same_level",
+    "description": "Same seniority level but zero overlap in required skills",
+    "profile": {
+      "skills": ["Accounting", "QuickBooks", "Excel"],
+      "experienceLevel": "early_career",
+      "targetRoles": ["Accounts Executive"]
+    },
+    "job": {
+      "title": "DevOps Engineer",
+      "requiredSkills": ["Kubernetes", "Terraform", "AWS", "Linux"],
+      "niceToHaveSkills": [],
+      "seniority": "early_career"
+    },
+    "expectedMin": 20,
+    "expectedMax": 30
+  },
+  {
+    "id": "match_05_fresh_grad_vs_senior",
+    "description": "Fresh graduate applying to a senior role (3 levels below -> levelFit 0.1)",
+    "profile": {
+      "skills": ["Python", "SQL", "FastAPI"],
+      "experienceLevel": "fresh_graduate",
+      "targetRoles": ["Backend Developer"]
+    },
+    "job": {
+      "title": "Principal Backend Architect",
+      "requiredSkills": ["Python", "SQL", "Kubernetes", "Kafka"],
+      "niceToHaveSkills": [],
+      "seniority": "senior"
+    },
+    "expectedMin": 35,
+    "expectedMax": 45
+  },
+  {
+    "id": "match_06_senior_overqualified_mid",
+    "description": "Senior engineer applying to mid-level role (1 level above -> levelFit 0.7)",
+    "profile": {
+      "skills": ["React", "TypeScript", "GraphQL", "Jest"],
+      "experienceLevel": "senior",
+      "targetRoles": ["Frontend Lead"]
+    },
+    "job": {
+      "title": "Frontend Engineer",
+      "requiredSkills": ["React.js", "TypeScript"],
+      "niceToHaveSkills": ["GraphQL"],
+      "seniority": "mid_level"
+    },
+    "expectedMin": 90,
+    "expectedMax": 98
+  },
+  {
+    "id": "match_07_early_career_one_level_below_mid",
+    "description": "Early-career marketer applying to mid-level role with 2/3 required and 1/2 nice skills",
+    "profile": {
+      "skills": ["SEO", "Google Analytics", "Meta Ads"],
+      "experienceLevel": "early_career",
+      "targetRoles": ["Digital Marketing Specialist"]
+    },
+    "job": {
+      "title": "Growth Marketing Specialist",
+      "requiredSkills": ["Search Engine Optimization", "GA4", "Email Marketing"],
+      "niceToHaveSkills": ["Facebook Ads", "HubSpot"],
+      "seniority": "mid_level"
+    },
+    "expectedMin": 55,
+    "expectedMax": 65
+  },
+  {
+    "id": "match_08_missing_required_skills_baseline",
+    "description": "Job post missing requiredSkills falls back to 0.5 requiredCoverage baseline",
+    "profile": {
+      "skills": ["Communication", "Zendesk"],
+      "experienceLevel": "early_career",
+      "targetRoles": ["Customer Support"]
+    },
+    "job": {
+      "title": "Customer Support Associate",
+      "requiredSkills": [],
+      "niceToHaveSkills": ["Zendesk", "CRM"],
+      "seniority": "early_career"
+    },
+    "expectedMin": 55,
+    "expectedMax": 65
+  },
+  {
+    "id": "match_09_unknown_job_seniority",
+    "description": "Job seniority unknown yields neutral 0.5 levelFit",
+    "profile": {
+      "skills": ["Figma", "Adobe Photoshop", "Wireframing"],
+      "experienceLevel": "mid_level",
+      "targetRoles": ["UI/UX Designer"]
+    },
+    "job": {
+      "title": "Product Designer",
+      "requiredSkills": ["Figma", "Photoshop", "Wireframing", "Prototyping"],
+      "niceToHaveSkills": [],
+      "seniority": "unknown"
+    },
+    "expectedMin": 64,
+    "expectedMax": 74
+  },
+  {
+    "id": "match_10_cross_domain_two_levels_away",
+    "description": "Fresh graduate marketer vs mid-level Java backend role (2 levels away -> levelFit 0.3)",
+    "profile": {
+      "skills": ["Canva", "Content Writing", "Social Media"],
+      "experienceLevel": "fresh_graduate",
+      "targetRoles": ["Social Media Executive"]
+    },
+    "job": {
+      "title": "Backend Java Developer",
+      "requiredSkills": ["Java", "Spring Boot", "PostgreSQL", "Docker"],
+      "niceToHaveSkills": [],
+      "seniority": "mid_level"
+    },
+    "expectedMin": 4,
+    "expectedMax": 12
+  }
+]
