@@ -15,6 +15,8 @@ export interface LiveListing {
   salaryText: string | null;
   postedAt: string | null;
   publisher: string;
+  /** The target role whose search found this listing. */
+  searchedRole?: string;
 }
 
 export interface LiveJob extends LiveListing {
@@ -25,6 +27,8 @@ export interface LiveJob extends LiveListing {
   missingSkills: string[];
   reasons: string[];
   warnings: string[];
+  /** Added to fill the list; not one of the AI's picks. */
+  looser?: boolean;
 }
 
 export interface LiveSearchResponse {
@@ -32,7 +36,17 @@ export interface LiveSearchResponse {
   jobs: LiveJob[];
   searchedAt: string;
   aiRanked: boolean;
+  /** "Search again" presses left in the current window. */
+  searchesLeft: number;
+  /** When the presses refill (ISO), once one has been used. */
+  resetAt: string | null;
+  /** True when no unseen openings were left, so earlier ones are shown. */
+  repeated: boolean;
 }
+
+export const JOBS_PER_SEARCH = 5;
+export const SEARCHES_PER_WINDOW = 3;
+export const SEARCH_WINDOW_MS = 3 * 60 * 60 * 1000;
 
 export interface SearchKeys {
   jooble?: string;
@@ -100,12 +114,13 @@ async function searchJooble(
   key: string,
   role: string,
   location: string,
+  page: number,
   fetcher: Fetcher,
 ): Promise<LiveListing[]> {
   const res = await fetcher(`https://pk.jooble.org/api/${encodeURIComponent(key)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ keywords: role, location }),
+    body: JSON.stringify({ keywords: role, location, page }),
     signal: AbortSignal.timeout(12_000),
   });
   if (!res.ok) throw new Error(`Jooble HTTP ${res.status}`);
@@ -129,12 +144,14 @@ async function searchJSearch(
   key: string,
   role: string,
   location: string,
+  page: number,
   fetcher: Fetcher,
 ): Promise<LiveListing[]> {
   const params = new URLSearchParams({
     query: `${role} jobs in ${location}`,
     country: 'pk',
     date_posted: 'month',
+    page: String(page),
   });
   const call = (path: string) =>
     fetcher(`https://jsearch.p.rapidapi.com/${path}?${params}`, {
@@ -182,32 +199,66 @@ export function relevance(listing: LiveListing, role: string, skills: string[]):
   );
 }
 
+/** Searches every target role. Each listing remembers which role found it. */
 export async function fetchListings(
   keys: SearchKeys,
   roles: string[],
   city: string,
+  page = 1,
   fetcher: Fetcher = fetch,
 ): Promise<LiveListing[]> {
+  let succeeded = 0;
   const run = async (role: string, location: string) => {
     const calls: Promise<LiveListing[]>[] = [];
-    if (keys.rapidApi) calls.push(searchJSearch(keys.rapidApi, role, location, fetcher));
-    if (keys.jooble) calls.push(searchJooble(keys.jooble, role, location, fetcher));
+    if (keys.rapidApi) calls.push(searchJSearch(keys.rapidApi, role, location, page, fetcher));
+    if (keys.jooble) calls.push(searchJooble(keys.jooble, role, location, page, fetcher));
     const results = await Promise.allSettled(calls);
-    const ok = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-    for (const r of results) {
-      if (r.status === 'rejected') {
-        console.warn('[job-search]', r.reason instanceof Error ? r.reason.message : 'failed');
+    return results.flatMap((r) => {
+      if (r.status === 'fulfilled') {
+        succeeded += 1;
+        return r.value.map((l) => ({ ...l, searchedRole: role }));
       }
-    }
-    if (ok.length === 0) throw new Error('All job search providers failed.');
-    return ok.flat();
+      console.warn('[job-search]', r.reason instanceof Error ? r.reason.message : 'failed');
+      return [];
+    });
   };
 
-  const role = roles[0] ?? '';
-  let found = dedupeListings(await run(role, city ? `${city}, Pakistan` : 'Pakistan'));
-  // Few results in the user's city: widen to the whole country.
-  if (city && found.length < 5) {
-    found = dedupeListings([...found, ...(await run(role, 'Pakistan'))]);
+  const perRole = await Promise.all(
+    roles.map(async (role) => {
+      const local = await run(role, city ? `${city}, Pakistan` : 'Pakistan');
+      // Few results in the user's city: widen this role to the whole country.
+      return city && local.length < JOBS_PER_SEARCH
+        ? [...local, ...(await run(role, 'Pakistan'))]
+        : local;
+    }),
+  );
+  if (succeeded === 0) throw new Error('All job search providers failed.');
+
+  // Interleave roles so no single role crowds out the others.
+  const mixed: LiveListing[] = [];
+  const longest = Math.max(0, ...perRole.map((l) => l.length));
+  for (let i = 0; i < longest; i++) {
+    for (const list of perRole) if (list[i]) mixed.push(list[i]);
   }
-  return found;
+  return dedupeListings(mixed);
+}
+
+/**
+ * Takes up to `count` items from a best-first list, taking roles in turn so
+ * every role with results is represented.
+ */
+export function pickAcrossRoles<T extends { searchedRole?: string }>(
+  ordered: T[],
+  roles: string[],
+  count = JOBS_PER_SEARCH,
+): T[] {
+  const queues = roles.map((role) => ordered.filter((l) => l.searchedRole === role));
+  const picked: T[] = [];
+  while (picked.length < count && queues.some((q) => q.length > 0)) {
+    for (const q of queues) {
+      const next = q.shift();
+      if (next && picked.length < count) picked.push(next);
+    }
+  }
+  return picked;
 }

@@ -7,7 +7,7 @@ import {
   type StoredMatchDoc,
 } from '../lib/collections';
 import type { ExperienceLevel } from '../../shared/cv';
-import type { LiveJob, LiveSearchResponse } from '../shared/jobSearch';
+import { SEARCHES_PER_WINDOW, type LiveJob, type LiveSearchResponse } from '../shared/jobSearch';
 import { computeMatch } from '../shared/matching';
 import { JOB_LIMITS, sanitizeJobSeniority, sanitizeParsedJob } from '../shared/jobs';
 
@@ -24,13 +24,39 @@ interface LiveJobsProps {
 
 const KEEP_MS = 12 * 60 * 60 * 1000;
 
-function readCache(key: string): LiveSearchResponse | null {
+interface Quota {
+  searchesLeft: number;
+  resetAt: string | null;
+}
+const FULL: Quota = { searchesLeft: SEARCHES_PER_WINDOW, resetAt: null };
+
+// Storage can be unavailable (private windows); then nothing is remembered.
+function readStored<T>(key: string, fallback: T): T {
   try {
-    const value = JSON.parse(localStorage.getItem(key) ?? 'null') as LiveSearchResponse | null;
-    return value && Date.now() - Date.parse(value.searchedAt) < KEEP_MS ? value : null;
+    return (JSON.parse(localStorage.getItem(key) ?? 'null') as T | null) ?? fallback;
   } catch {
-    return null;
+    return fallback;
   }
+}
+
+function writeStored(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* ignore */
+  }
+}
+
+function readCache(key: string): LiveSearchResponse | null {
+  const value = readStored<LiveSearchResponse | null>(key, null);
+  return value && Date.now() - Date.parse(value.searchedAt) < KEEP_MS ? value : null;
+}
+
+function formatWait(ms: number): string {
+  const total = Math.ceil(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  return `${h}h ${String(m).padStart(2, '0')}m ${String(total % 60).padStart(2, '0')}s`;
 }
 
 function mailHref(job: LiveJob): string {
@@ -48,34 +74,57 @@ export function LiveJobs(props: LiveJobsProps) {
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [quota, setQuota] = useState<Quota>(() => readStored<Quota>(`perch-job-quota:${uid}`, FULL));
+  const [now, setNow] = useState(Date.now());
   const started = useRef<string | null>(null);
   const ready = hasCv && roles.length > 0;
 
-  const search = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await authedFetch('/api/jobs/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roles, city, skills, experienceLevel }),
-      });
-      const data = (await res.json()) as LiveSearchResponse & { error?: string };
-      if (!res.ok) throw new Error(data.error ?? 'Job search failed. Please try again.');
-      setResult(data);
-      if (data.configured && data.jobs.length > 0) {
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify(data));
-        } catch {
-          /* storage unavailable: results just aren't remembered */
+  const resetMs = quota.resetAt ? Date.parse(quota.resetAt) - now : 0;
+  const left = resetMs > 0 ? quota.searchesLeft : SEARCHES_PER_WINDOW;
+  const waiting = left === 0;
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+
+  const search = useCallback(
+    async (again: boolean) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const seen = readStored<string[]>(`perch-job-seen:${uid}`, []);
+        const res = await authedFetch('/api/jobs/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roles, city, skills, experienceLevel, again, seen }),
+        });
+        const data = (await res.json()) as LiveSearchResponse & { error?: string };
+        if (typeof data.searchesLeft === 'number') {
+          const next = { searchesLeft: data.searchesLeft, resetAt: data.resetAt };
+          setQuota(next);
+          setNow(Date.now());
+          writeStored(`perch-job-quota:${uid}`, next);
         }
+        if (!res.ok) throw new Error(data.error ?? 'Job search failed. Please try again.');
+        setResult(data);
+        if (data.configured && data.jobs.length > 0) {
+          writeStored(cacheKey, data);
+          const urls = data.jobs.map((j) => j.url);
+          writeStored(
+            `perch-job-seen:${uid}`,
+            [...seen.filter((u) => !urls.includes(u)), ...urls].slice(-200),
+          );
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Job search failed. Please try again.');
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Job search failed. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }, [signature, cacheKey]);
+    },
+    [signature, cacheKey],
+  );
 
   // Search automatically once a CV and target role exist.
   useEffect(() => {
@@ -83,7 +132,7 @@ export function LiveJobs(props: LiveJobsProps) {
     started.current = cacheKey;
     const cached = readCache(cacheKey);
     if (cached) setResult(cached);
-    else void search();
+    else void search(false);
   }, [ready, cacheKey, search]);
 
   const save = async (job: LiveJob) => {
@@ -139,14 +188,14 @@ export function LiveJobs(props: LiveJobsProps) {
           </h2>
           <p className="text-xs text-[var(--perch-ink-muted)]">
             {ready
-              ? `${roles[0]} · ${city || 'Pakistan'}${result?.configured ? ` · checked ${new Date(result.searchedAt).toLocaleString()}` : ''}`
+              ? `${roles.join(', ')} · ${city || 'Pakistan'}${result?.configured ? ` · checked ${new Date(result.searchedAt).toLocaleString()}` : ''}`
               : 'Matched to your CV and target role'}
           </p>
         </div>
         {ready && (
-          <button type="button" className={action} disabled={loading} onClick={() => void search()}>
+          <button type="button" className={action} disabled={loading || waiting} onClick={() => void search(true)}>
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Search again
+            {waiting ? `Next searches in ${formatWait(resetMs)}` : `Search again (${left} left)`}
           </button>
         )}
       </div>
@@ -178,6 +227,11 @@ export function LiveJobs(props: LiveJobsProps) {
           No suitable openings found right now. Try a broader target role or another city in Profile.
         </div>
       )}
+      {!loading && result?.repeated && (
+        <p className="text-xs text-[var(--perch-warn)]">
+          No new openings right now, so you are seeing some from earlier. Check back later.
+        </p>
+      )}
       {!loading && result && result.jobs.length > 0 && !result.aiRanked && (
         <p className="text-xs text-[var(--perch-warn)]">
           AI matching was unavailable, so these are sorted by keywords only. Check each one fits.
@@ -201,6 +255,8 @@ export function LiveJobs(props: LiveJobsProps) {
                       job.salaryText,
                       job.postedAt && `Posted ${new Date(job.postedAt).toLocaleDateString()}`,
                       `via ${job.publisher}`,
+                      job.searchedRole && `For: ${job.searchedRole}`,
+                      job.looser && 'Looser match',
                     ]
                       .filter(Boolean)
                       .join(' · ')}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractEmail, fetchListings } from '../src/shared/jobSearch';
+import { extractEmail, fetchListings, pickAcrossRoles } from '../src/shared/jobSearch';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -15,15 +15,22 @@ describe('live job search', () => {
             ],
           })
         : json({ data: { jobs: [{ job_title: 'React Developer', employer_name: 'A', job_apply_link: 'https://y.pk/9' }] } })) as typeof fetch;
-    const out = await fetchListings({ jooble: 'k', rapidApi: 'r' }, ['React Developer'], '', fetcher);
+    const out = await fetchListings({ jooble: 'k', rapidApi: 'r' }, ['React Developer'], '', 1, fetcher);
     expect(out).toHaveLength(1);
   });
 
   it('keeps one provider working when the other fails, and throws when all fail', async () => {
     const fetcher = (async (url: string) =>
       url.includes('jooble') ? json({}, 403) : json({ data: [{ job_title: 'Dev', job_apply_link: 'https://y.pk/1' }] })) as typeof fetch;
-    expect(await fetchListings({ jooble: 'k', rapidApi: 'r' }, ['Dev'], 'Lahore', fetcher)).toHaveLength(1);
-    await expect(fetchListings({ jooble: 'k' }, ['Dev'], '', fetcher)).rejects.toThrow();
+    expect(await fetchListings({ jooble: 'k', rapidApi: 'r' }, ['Dev'], 'Lahore', 1, fetcher)).toHaveLength(1);
+    await expect(fetchListings({ jooble: 'k' }, ['Dev'], '', 1, fetcher)).rejects.toThrow();
+  });
+
+  it('gives every role a place in the five', () => {
+    const list = ['a', 'a', 'a', 'a', 'a', 'a', 'b', 'c'].map((searchedRole) => ({ searchedRole }));
+    const roles = pickAcrossRoles(list, ['a', 'b', 'c']).map((l) => l.searchedRole);
+    expect(roles).toHaveLength(5);
+    expect(new Set(roles).size).toBe(3);
   });
 
   it('ignores no-reply addresses', () => {
