@@ -1,0 +1,213 @@
+/**
+ * Live job search: provider requests and normalisation.
+ * Listings come only from the providers; the AI may rank them but never creates them.
+ */
+import { isSafeHttpUrl, isValidEmailFormat, JOB_LIMITS } from './jobs.ts';
+
+export interface LiveListing {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  description: string;
+  url: string;
+  email: string | null;
+  salaryText: string | null;
+  postedAt: string | null;
+  publisher: string;
+}
+
+export interface LiveJob extends LiveListing {
+  requiredSkills: string[];
+  seniority: string;
+  score: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  reasons: string[];
+  warnings: string[];
+}
+
+export interface LiveSearchResponse {
+  configured: boolean;
+  jobs: LiveJob[];
+  searchedAt: string;
+  aiRanked: boolean;
+}
+
+export interface SearchKeys {
+  jooble?: string;
+  rapidApi?: string;
+}
+
+const MAX_AGE_DAYS = 45;
+
+export function cleanText(value: unknown, max: number): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+export function extractEmail(text: string): string | null {
+  const found = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? [];
+  return (
+    found.find((e) => isValidEmailFormat(e) && !/^(no-?reply|donotreply)@|@example\./i.test(e)) ??
+    null
+  );
+}
+
+function toListing(raw: {
+  title: unknown;
+  company: unknown;
+  location: unknown;
+  description: unknown;
+  url: unknown;
+  salary: unknown;
+  posted: unknown;
+  publisher: unknown;
+}): LiveListing | null {
+  const title = cleanText(raw.title, JOB_LIMITS.TITLE_MAX);
+  const url = typeof raw.url === 'string' ? raw.url.trim() : '';
+  if (!title || !isSafeHttpUrl(url)) return null;
+  const description = cleanText(raw.description, 5000);
+  const posted = typeof raw.posted === 'string' ? new Date(raw.posted) : null;
+  const postedOk = posted && !Number.isNaN(posted.getTime()) ? posted : null;
+  if (postedOk && Date.now() - postedOk.getTime() > MAX_AGE_DAYS * 86_400_000) return null;
+  return {
+    id: url,
+    title,
+    company: cleanText(raw.company, JOB_LIMITS.COMPANY_MAX) || 'Company not named',
+    location: cleanText(raw.location, JOB_LIMITS.LOCATION_MAX),
+    description,
+    url,
+    email: extractEmail(description),
+    salaryText: cleanText(raw.salary, JOB_LIMITS.SALARY_TEXT_MAX) || null,
+    postedAt: postedOk ? postedOk.toISOString() : null,
+    publisher: cleanText(raw.publisher, 60) || 'Job board',
+  };
+}
+
+type Fetcher = typeof fetch;
+type Rec = Record<string, unknown>;
+
+async function searchJooble(
+  key: string,
+  role: string,
+  location: string,
+  fetcher: Fetcher,
+): Promise<LiveListing[]> {
+  const res = await fetcher(`https://pk.jooble.org/api/${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keywords: role, location }),
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!res.ok) throw new Error(`Jooble HTTP ${res.status}`);
+  const data = (await res.json()) as { jobs?: Rec[] };
+  return (data.jobs ?? []).flatMap((j) => {
+    const item = toListing({
+      title: j.title,
+      company: j.company,
+      location: j.location,
+      description: j.snippet,
+      url: j.link,
+      salary: j.salary,
+      posted: j.updated,
+      publisher: j.source,
+    });
+    return item ? [item] : [];
+  });
+}
+
+async function searchJSearch(
+  key: string,
+  role: string,
+  location: string,
+  fetcher: Fetcher,
+): Promise<LiveListing[]> {
+  const params = new URLSearchParams({
+    query: `${role} jobs in ${location}`,
+    country: 'pk',
+    date_posted: 'month',
+  });
+  const call = (path: string) =>
+    fetcher(`https://jsearch.p.rapidapi.com/${path}?${params}`, {
+      headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': 'jsearch.p.rapidapi.com' },
+      signal: AbortSignal.timeout(15_000),
+    });
+  let res = await call('search-v2');
+  if (res.status === 404) res = await call('search');
+  if (!res.ok) throw new Error(`JSearch HTTP ${res.status}`);
+  const body = (await res.json()) as { data?: Rec[] | { jobs?: Rec[] } };
+  const rows = Array.isArray(body.data) ? body.data : (body.data?.jobs ?? []);
+  return rows.flatMap((j) => {
+    const item = toListing({
+      title: j.job_title,
+      company: j.employer_name,
+      location: [j.job_city, j.job_state, j.job_country].filter(Boolean).join(', '),
+      description: j.job_description,
+      url: j.job_apply_link,
+      salary: j.job_salary_string ?? j.job_salary,
+      posted: j.job_posted_at_datetime_utc,
+      publisher: j.job_publisher,
+    });
+    return item ? [item] : [];
+  });
+}
+
+export function dedupeListings(listings: LiveListing[]): LiveListing[] {
+  const seen = new Set<string>();
+  return listings.filter((l) => {
+    const keys = [l.url, `${l.title}|${l.company}`.toLowerCase()];
+    if (keys.some((k) => seen.has(k))) return false;
+    keys.forEach((k) => seen.add(k));
+    return true;
+  });
+}
+
+/** Cheap relevance ordering, used to pick which listings the AI sees. */
+export function relevance(listing: LiveListing, role: string, skills: string[]): number {
+  const title = listing.title.toLowerCase();
+  const text = `${title} ${listing.description.toLowerCase()}`;
+  const roleWords = role.toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+  return (
+    roleWords.filter((w) => title.includes(w)).length * 3 +
+    skills.filter((s) => s.length > 1 && text.includes(s.toLowerCase())).length
+  );
+}
+
+export async function fetchListings(
+  keys: SearchKeys,
+  roles: string[],
+  city: string,
+  fetcher: Fetcher = fetch,
+): Promise<LiveListing[]> {
+  const run = async (role: string, location: string) => {
+    const calls: Promise<LiveListing[]>[] = [];
+    if (keys.rapidApi) calls.push(searchJSearch(keys.rapidApi, role, location, fetcher));
+    if (keys.jooble) calls.push(searchJooble(keys.jooble, role, location, fetcher));
+    const results = await Promise.allSettled(calls);
+    const ok = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    for (const r of results) {
+      if (r.status === 'rejected') {
+        console.warn('[job-search]', r.reason instanceof Error ? r.reason.message : 'failed');
+      }
+    }
+    if (ok.length === 0) throw new Error('All job search providers failed.');
+    return ok.flat();
+  };
+
+  const role = roles[0] ?? '';
+  let found = dedupeListings(await run(role, city ? `${city}, Pakistan` : 'Pakistan'));
+  // Few results in the user's city: widen to the whole country.
+  if (city && found.length < 5) {
+    found = dedupeListings([...found, ...(await run(role, 'Pakistan'))]);
+  }
+  return found;
+}

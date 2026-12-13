@@ -86,7 +86,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       done: hasJob,
       summary: hasJob
         ? `${jobs.length} saved role${jobs.length === 1 ? '' : 's'} · Latest: ${latestJob?.title ?? 'Role'}`
-        : 'Paste a job post or load sample roles to inspect skill overlap and scam warning signs.',
+        : 'Find live jobs matched to your CV, or paste a job post to check it.',
       actionLabel: hasJob ? 'View jobs' : 'Add a job',
       targetPage: 'jobs',
     },

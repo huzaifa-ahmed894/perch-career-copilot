@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   ChevronRight,
-  Database,
-  Loader2,
   Plus,
   Search,
 } from 'lucide-react';
@@ -12,7 +10,6 @@ import {
   listUserCvs,
   listUserJobs,
   listUserMatches,
-  loadSampleJobsBatch,
   type StoredCvDoc,
   type StoredJobDoc,
   type StoredMatchDoc,
@@ -21,6 +18,7 @@ import { MATCH_DISCLAIMER, type JobStatus } from '../../shared/jobs';
 import type { RiskLevel } from '../../shared/scamRules';
 import type { AppPageId } from '../../types/navigation';
 import { JobDetailView } from '../JobDetailView';
+import { LiveJobs } from '../LiveJobs';
 import { PasteJobFlow } from '../PasteJobFlow';
 
 interface JobsPageProps {
@@ -78,7 +76,6 @@ export function JobsPage(_props: JobsPageProps) {
 
   const [mode, setMode] = useState<'list' | 'paste' | 'detail'>('list');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  const [loadingSamples, setLoadingSamples] = useState(false);
 
   // Filters & sorting
   const [searchQuery, setSearchQuery] = useState('');
@@ -123,31 +120,6 @@ export function JobsPage(_props: JobsPageProps) {
   useEffect(() => {
     void loadData();
   }, [loadData]);
-
-  const handleLoadSamples = async () => {
-    if (!user) return;
-    setError(null);
-    setNotice(null);
-    setLoadingSamples(true);
-    try {
-      const res = await loadSampleJobsBatch(
-        user.uid,
-        profileSkills,
-        experienceLevel,
-        targetRoles,
-      );
-      await loadData();
-      if (res.createdCount === 0) {
-        setNotice('All 30 sample jobs are already loaded in your workspace.');
-      } else {
-        setNotice(`Loaded ${res.createdCount} fictional sample jobs with local match scores.`);
-      }
-    } catch {
-      setError('Could not load sample jobs right now. Please try again.');
-    } finally {
-      setLoadingSamples(false);
-    }
-  };
 
   const filteredJobs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -251,20 +223,6 @@ export function JobsPage(_props: JobsPageProps) {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            disabled={loadingSamples}
-            onClick={() => void handleLoadSamples()}
-            className="perch-btn inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-[var(--perch-border)] bg-[var(--perch-surface)] hover:bg-[var(--perch-surface-subtle)] text-[var(--perch-ink)] disabled:opacity-50 cursor-pointer whitespace-nowrap"
-          >
-            {loadingSamples ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Database className="w-4 h-4 text-[var(--perch-warn)]" aria-hidden="true" />
-            )}
-            <span>Load 30 sample jobs</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setMode('paste')}
             className="perch-btn inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold perch-primary  cursor-pointer whitespace-nowrap"
           >
@@ -296,6 +254,22 @@ export function JobsPage(_props: JobsPageProps) {
         </div>
       )}
 
+      {!loading && (
+        <LiveJobs
+          uid={user.uid}
+          roles={targetRoles}
+          city={profile?.city ?? ''}
+          skills={profileSkills}
+          experienceLevel={experienceLevel}
+          hasCv={Boolean(activeOrLatestCv)}
+          savedUrls={jobs.flatMap((j) => (j.sourceUrl ? [j.sourceUrl] : []))}
+          onSaved={({ job, match }) => {
+            setJobs((prev) => [job, ...prev]);
+            setMatchesByJobId((prev) => ({ ...prev, [job.id]: match }));
+          }}
+        />
+      )}
+
       {loading ? (
         <div className="space-y-3" aria-busy="true">
           {[1, 2, 3].map((n) => (
@@ -312,8 +286,8 @@ export function JobsPage(_props: JobsPageProps) {
               No saved jobs yet
             </h2>
             <p className="text-sm text-[var(--perch-ink-muted)] leading-relaxed max-w-lg mx-auto">
-              Paste any job posting to check skill overlap and scam warning signs, or load 30
-              sample jobs to evaluate your CV match right away.
+              Save a live job from above, or paste any job posting to check skill overlap and
+              scam warning signs.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -324,19 +298,6 @@ export function JobsPage(_props: JobsPageProps) {
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Paste a job post</span>
-            </button>
-            <button
-              type="button"
-              disabled={loadingSamples}
-              onClick={() => void handleLoadSamples()}
-              className="perch-btn inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium border border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)] text-[var(--perch-ink)] disabled:opacity-50 cursor-pointer"
-            >
-              {loadingSamples ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Database className="w-4 h-4 text-[var(--perch-warn)]" aria-hidden="true" />
-              )}
-              <span>Load 30 sample jobs</span>
             </button>
           </div>
         </div>
