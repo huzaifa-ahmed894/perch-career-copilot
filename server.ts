@@ -1243,6 +1243,48 @@ async function startServer() {
     res.status(200).json({ ok: true });
   });
 
+  const agentUrl = process.env.AGENT_SERVICE_URL || 'http://127.0.0.1:8000';
+  const agentThread = (uid: unknown) => `user-${hashUserKey(String(uid)).slice(0, 40)}`;
+
+  app.all('/api/agent/history', requireUser, async (req, res) => {
+    if (req.method !== 'GET' && req.method !== 'DELETE') {
+      res.status(405).end();
+      return;
+    }
+    try {
+      const upstream = await fetch(`${agentUrl}/history/${agentThread(res.locals.userUid)}`, { method: req.method });
+      res.status(upstream.status).json(await upstream.json());
+    } catch {
+      res.status(502).json({ error: 'The agent service is unavailable.' });
+    }
+  });
+
+  // Signed-in users only: forwards chat to the FastAPI + LangGraph agent service
+  app.post('/api/agent/chat', requireUser, async (req, res) => {
+    const { message, profile } = req.body ?? {};
+    if (typeof message !== 'string') {
+      res.status(400).json({ error: 'Invalid request.' });
+      return;
+    }
+    try {
+      const upstream = await fetch(`${agentUrl}/chat/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        // The thread comes from the verified user id, so users only reach their own history
+        body: JSON.stringify({ message, thread_id: agentThread(res.locals.userUid), profile: String(profile ?? '').slice(0, 1500) }),
+        signal: AbortSignal.timeout(90_000),
+      });
+      if (!upstream.ok || !upstream.body) throw new Error('agent service error');
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      for await (const chunk of upstream.body) res.write(chunk);
+      res.end();
+    } catch {
+      if (res.headersSent) res.end();
+      else res.status(502).json({ error: 'The agent service is unavailable.' });
+    }
+  });
+
   // Protected AI diagnostic status endpoint (5/min/user): tests each configured role separately
   app.get('/api/ai/status', requireUser, aiStatusRateLimiter, async (_req, res) => {
     const route = '/api/ai/status';

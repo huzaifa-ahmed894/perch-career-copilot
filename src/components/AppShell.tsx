@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Briefcase,
+  MessageCircle,
   ChevronDown,
   Home,
   LogOut,
@@ -30,6 +31,9 @@ const JobsPage = lazy(() =>
 const InterviewsPage = lazy(() =>
   import('./pages/InterviewsPage').then((m) => ({ default: m.InterviewsPage })),
 );
+const AgentChatPage = lazy(() =>
+  import('./pages/AgentChatPage').then((m) => ({ default: m.AgentChatPage })),
+);
 const ScamCheckPage = lazy(() =>
   import('./pages/ScamCheckPage').then((m) => ({ default: m.ScamCheckPage })),
 );
@@ -42,6 +46,7 @@ const NAV_ICONS: Record<AppPageId, React.ReactNode> = {
   jobs: <Briefcase className="w-4 h-4 shrink-0" aria-hidden="true" />,
   interviews: <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />,
   'scam-check': <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />,
+  agent: <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />,
   profile: <UserIcon className="w-4 h-4 shrink-0" aria-hidden="true" />,
 };
 
@@ -100,6 +105,8 @@ export function AppShell() {
         return <InterviewsPage onNavigate={setActivePage} />;
       case 'scam-check':
         return <ScamCheckPage onNavigate={setActivePage} />;
+      case 'agent':
+        return <AgentChatPage />;
       case 'profile':
         return <ProfilePage />;
     }

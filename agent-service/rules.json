@@ -1,0 +1,81 @@
+{
+ "MONEY_PAYMENT": [
+  "\\b(registration|joining|training|processing|application|form|interview|security|verification|onboarding)\\s*(fee|fees|charges|deposit|amount)\\b",
+  "\\b(pay\\s*first|advance\\s*(payment|fee|fees|charges|money)|security\\s*deposit|courier\\s*charges|kit\\s*charges|refundable\\s*deposit)\\b",
+  "\\b(easy\\s*paisa|easypaisa|jazz\\s*cash|jazzcash|sada\\s*pay|sadapay|naya\\s*pay|nayapay)\\b.*\\b(send|transfer|pay|deposit|fee|bhej|jama|account|number)\\b",
+  "\\b(send|transfer|pay|deposit|bhej\\w*|jama)\\b.*\\b(easy\\s*paisa|easypaisa|jazz\\s*cash|jazzcash|bank\\s*transfer|ibft)\\b",
+  "\\b(paisay|paise|pesay|rupees|rs\\.?\\s*\\d{3,5})\\s*(pehle|first|advance|jama|bhejen|bhejna|lagain|dena)\\b",
+  "\\b(fee\\s*jama|registration\\s*charges|advance\\s*paisay|advance\\s*paise|security\\s*jama)\\b"
+ ],
+ "SENSITIVE_ID": [
+  "\\b(cnic|national\\s*id|id\\s*card|shanakhti\\s*card)\\b.*\\b(send|submit|upload|share|whatsapp|copy|front|back|photo|number|bhej)\\b",
+  "\\b(send|submit|upload|share|whatsapp|bhej\\w*)\\b.*\\b(cnic|shanakhti\\s*card|bank\\s*account|iban|atm\\s*(card|pin)|otp|cvv)\\b",
+  "\\b(atm\\s*pin|card\\s*pin|cvv|otp\\s*(code|share|batayen|batao)|bank\\s*account\\s*details\\s*before)\\b"
+ ],
+ "UNREALISTIC_PAY": [
+  "\\b(earn|make|kamayen|kamao|income)\\b.{0,35}\\b(\\d{2,3}\\s*k|\\d{1,3},\\d{3}|lakhs?|hazaron)\\b.{0,25}\\b(daily|per\\s*day|a\\s*day|weekly|per\\s*week|rozana)\\b",
+  "\\b(daily|weekly|rozana)\\b.{0,25}\\b(earn|income|salary|payout|kamai)\\b.{0,35}\\b(\\d{2,3}\\s*k|\\d{1,3},\\d{3}|lakhs?)\\b",
+  "\\b(no\\s*experience\\s*(needed|required)|bina\\s*tajurba).{0,40}\\b(guaranteed|100%|pakka|confirm)\\b",
+  "\\b(guaranteed\\s*(job|income|salary|earning)|easy\\s*money|work\\s*from\\s*home.{0,25}(daily|weekly)\\s*(income|payout))\\b",
+  "\\b(ghar\\s*baithe).{0,35}\\b(hazaron|lakhon|kamayen|daily|weekly)\\b"
+ ],
+ "FORWARD_SHARE": [
+  "\\b(share|forward)\\b.{0,35}\\b(\\d+\\s*(groups|friends|contacts|logon)|whatsapp\\s*groups|doston)\\b",
+  "\\b(doston\\s*ko\\s*bhej|groups\\s*mein\\s*share|invite\\s*\\d+\\s*(friends|people)|refer\\s*\\d+\\s*to\\s*(unlock|join|withdraw))\\b"
+ ],
+ "URGENCY": [
+  "\\b(urgent\\s*hiring.{0,30}(today\\s*only|within\\s*\\d+\\s*hours?|immediate)|last\\s*\\d+\\s*(seats?|slots?|vacancies)\\s*(left|only)|only\\s*\\d+\\s*seats?\\s*left)\\b",
+  "\\b(apply\\s*(immediately|right\\s*now|today\\s*only)\\s*(or\\s*(lose|miss)|before\\s*it\\s*closes)|limited\\s*time\\s*offer)\\b",
+  "\\b(abhi\\s*message\\s*karein\\s*warna|aakhri\\s*mauqa|sirf\\s*aaj|foran\\s*rabta\\s*karein\\s*warna)\\b"
+ ],
+ "aliases": {
+  "reactjs": "react",
+  "react js": "react",
+  "node": "node",
+  "nodejs": "node",
+  "node js": "node",
+  "nextjs": "next",
+  "next js": "next",
+  "vuejs": "vue",
+  "vue js": "vue",
+  "expressjs": "express",
+  "express js": "express",
+  "js": "javascript",
+  "ecmascript": "javascript",
+  "ts": "typescript",
+  "py": "python",
+  "python3": "python",
+  "postgres": "postgresql",
+  "psql": "postgresql",
+  "mongo": "mongodb",
+  "tailwind": "tailwind css",
+  "tailwindcss": "tailwind css",
+  "ms excel": "excel",
+  "microsoft excel": "excel",
+  "ms word": "word",
+  "microsoft word": "word",
+  "ms office": "microsoft office",
+  "power bi": "power bi",
+  "powerbi": "power bi",
+  "ga4": "google analytics",
+  "google analytics 4": "google analytics",
+  "fb ads": "meta ads",
+  "facebook ads": "meta ads",
+  "search engine optimization": "seo",
+  "qb": "quickbooks",
+  "quick books": "quickbooks",
+  "tally erp": "tally",
+  "adobe photoshop": "photoshop",
+  "ps": "photoshop",
+  "adobe illustrator": "illustrator",
+  "csharp": "c#",
+  "cpp": "c++",
+  "amazon web services": "aws",
+  "google cloud platform": "gcp",
+  "react native": "react native",
+  "rest api": "rest apis",
+  "restful": "rest apis",
+  "ui ux": "ui/ux",
+  "ui ux design": "ui/ux"
+ }
+}
