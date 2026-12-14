@@ -32,7 +32,7 @@ export function LandingPage() {
     <div className="pl" ref={progress}>
       <div className="pl-progress" aria-hidden="true" />
       <header className="pl-nav">
-        <a href="#top" className="pl-logo">Perch<i /></a>
+        <a href="#top" className="pl-logo"><img src="/perch-icon.svg" alt="" width="34" height="34" />Perch<i /></a>
         <nav aria-label="Primary">
           <a href="#match">Job fit</a>
           <a href="#scam">Scam check</a>
@@ -91,7 +91,7 @@ export function LandingPage() {
             </Reveal>
           </div>
           <img id="perch-branch" className="pl-branch" src="/bird/branch.webp" alt="A bird resting on a branch" />
-          <footer>Perch · Career preparation workspace</footer>
+          <footer><img src="/perch-icon.svg" alt="" width="24" height="24" />Perch · Career preparation workspace</footer>
         </section>
       </main>
     </div>

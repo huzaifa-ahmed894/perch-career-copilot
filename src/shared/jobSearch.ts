@@ -4,6 +4,25 @@
  */
 import { isSafeHttpUrl, isValidEmailFormat, JOB_LIMITS } from './jobs.ts';
 
+export type WorkMode = 'remote' | 'hybrid' | 'onsite' | 'unspecified';
+
+/** Only reports what the post actually says. */
+export function detectWorkMode(text: string): WorkMode {
+  if (/\bhybrid\b/i.test(text)) return 'hybrid';
+  if (/\b(on[- ]?site|in[- ]office|office[- ]based|work from office)\b/i.test(text)) return 'onsite';
+  if (/\b(remote(ly)?|work from home|wfh)\b(?! sensing)/i.test(text) && !/\b(no|not)\s+remote\b/i.test(text)) {
+    return 'remote';
+  }
+  return 'unspecified';
+}
+
+/** Job boards often return only an excerpt, which is too little to score reliably. */
+export const SHORT_POST_CHARS = 500;
+
+export function canScore(job: { description: string; requiredSkills: string[] }): boolean {
+  return job.description.length >= SHORT_POST_CHARS && job.requiredSkills.length >= 3;
+}
+
 export interface LiveListing {
   id: string;
   title: string;
@@ -17,10 +36,13 @@ export interface LiveListing {
   publisher: string;
   /** The target role whose search found this listing. */
   searchedRole?: string;
+  workMode?: WorkMode;
 }
 
 export interface LiveJob extends LiveListing {
   requiredSkills: string[];
+  niceToHaveSkills: string[];
+  gaps: string[];
   seniority: string;
   score: number;
   matchedSkills: string[];
@@ -85,6 +107,7 @@ function toListing(raw: {
   salary: unknown;
   posted: unknown;
   publisher: unknown;
+  remote?: unknown;
 }): LiveListing | null {
   const title = cleanText(raw.title, JOB_LIMITS.TITLE_MAX);
   const url = typeof raw.url === 'string' ? raw.url.trim() : '';
@@ -104,6 +127,7 @@ function toListing(raw: {
     salaryText: cleanText(raw.salary, JOB_LIMITS.SALARY_TEXT_MAX) || null,
     postedAt: postedOk ? postedOk.toISOString() : null,
     publisher: cleanText(raw.publisher, 60) || 'Job board',
+    workMode: raw.remote === true ? 'remote' : detectWorkMode(`${title} ${cleanText(raw.location, 120)} ${description}`),
   };
 }
 
@@ -173,6 +197,7 @@ async function searchJSearch(
       salary: j.job_salary_string ?? j.job_salary,
       posted: j.job_posted_at_datetime_utc,
       publisher: j.job_publisher,
+      remote: j.job_is_remote,
     });
     return item ? [item] : [];
   });

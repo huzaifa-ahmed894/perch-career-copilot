@@ -69,11 +69,11 @@ interface RawSampleJob {
   rawText: string;
 }
 
-const LANGUAGE_OPTIONS: Array<{ id: InterviewLanguage; label: string; hint: string }> = [
-  { id: 'en', label: 'English', hint: 'Professional English' },
-  { id: 'ur', label: 'Urdu', hint: 'Urdu script' },
-  { id: 'roman_ur', label: 'Roman Urdu', hint: 'Latin script' },
-  { id: 'mixed', label: 'Mixed', hint: 'English + conversational' },
+const LANGUAGE_OPTIONS: Array<{ id: InterviewLanguage; label: string; hint: string; glyph: string }> = [
+  { id: 'en', label: 'English', hint: 'Professional English', glyph: 'Aa' },
+  { id: 'ur', label: 'Urdu', hint: 'Urdu script', glyph: 'اردو' },
+  { id: 'roman_ur', label: 'Roman Urdu', hint: 'Latin script', glyph: 'Ur' },
+  { id: 'mixed', label: 'Mixed', hint: 'English + conversational', glyph: 'A+ع' },
 ];
 
 function formatDuration(seconds: number): string {
@@ -727,73 +727,56 @@ export function InterviewsPage(_props: InterviewsPageProps) {
             <span className="block text-xs font-semibold text-[var(--perch-ink)]">
               Interview language
             </span>
-            <div className="grid grid-cols-2 gap-2.5">
-              {LANGUAGE_OPTIONS.map((opt) => {
-                const active = selectedLanguage === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setSelectedLanguage(opt.id)}
-                    aria-pressed={active}
-                    className={`perch-btn p-3.5 text-left border cursor-pointer ${
-                      active
-                        ? 'border-[var(--perch-accent)] bg-[var(--perch-accent)]/10 text-[var(--perch-ink)]'
-                        : 'border-[var(--perch-border)] bg-[var(--perch-bg)] text-[var(--perch-ink-muted)] hover:text-[var(--perch-ink)]'
-                    }`}
-                  >
-                    <p className="text-sm font-semibold text-[var(--perch-ink)]">{opt.label}</p>
-                    <p className="text-xs text-[var(--perch-ink-muted)] mt-0.5">{opt.hint}</p>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSelectedLanguage(opt.id)}
+                  aria-pressed={selectedLanguage === opt.id}
+                  className="perch-choice"
+                >
+                  <span className="perch-choice-badge" aria-hidden="true">{opt.glyph}</span>
+                  <span className="min-w-0">
+                    <span className="perch-choice-title">{opt.label}</span>
+                    <span className="perch-choice-hint">{opt.hint}</span>
+                  </span>
+                  <span className="perch-choice-tick" aria-hidden="true">✓</span>
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Mode Selector */}
           <div className="lg:col-span-5 space-y-2">
             <span className="block text-xs font-semibold text-[var(--perch-ink)]">Mode</span>
-            <div className="grid grid-cols-1 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setSelectedMode('voice')}
-                aria-pressed={selectedMode === 'voice'}
-                className={`perch-btn p-3.5 text-left border flex items-start gap-3 cursor-pointer ${
-                  selectedMode === 'voice'
-                    ? 'border-[var(--perch-accent)] bg-[var(--perch-accent)]/10'
-                    : 'border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)]'
-                }`}
-              >
-                <Mic className="w-4 h-4 text-[var(--perch-accent)] shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-semibold text-[var(--perch-ink)]">Voice Interview</p>
-                  <p className="text-xs text-[var(--perch-ink-muted)] mt-0.5">
-                    Real-time speech with Ayesha (8 min max).
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedMode('text')}
-                aria-pressed={selectedMode === 'text'}
-                className={`perch-btn p-3.5 text-left border flex items-start gap-3 cursor-pointer ${
-                  selectedMode === 'text'
-                    ? 'border-[var(--perch-accent)] bg-[var(--perch-accent)]/10'
-                    : 'border-[var(--perch-border)] bg-[var(--perch-bg)] hover:bg-[var(--perch-surface-subtle)]'
-                }`}
-              >
-                <MessageSquare
-                  className="w-4 h-4 text-[var(--perch-warn)] shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-sm font-semibold text-[var(--perch-ink)]">Text Mode</p>
-                  <p className="text-xs text-[var(--perch-ink-muted)] mt-0.5">
-                    Quiet text practice — same 8-question plan.
-                  </p>
-                </div>
-              </button>
+            <div className="grid grid-cols-1 gap-3">
+              {[
+                { id: 'voice' as const, Icon: Mic, title: 'Voice Interview', hint: 'Real-time speech with Ayesha (8 min max).' },
+                { id: 'text' as const, Icon: MessageSquare, title: 'Text Mode', hint: 'Quiet text practice — same 8-question plan.' },
+              ].map(({ id, Icon, title, hint }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSelectedMode(id)}
+                  aria-pressed={selectedMode === id}
+                  className="perch-choice"
+                >
+                  <span className="perch-choice-badge" aria-hidden="true">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="perch-choice-title">{title}</span>
+                    <span className="perch-choice-hint">{hint}</span>
+                    {id === 'voice' && (
+                      <span className="perch-bars" aria-hidden="true">
+                        <i /><i /><i /><i /><i /><i /><i />
+                      </span>
+                    )}
+                  </span>
+                  <span className="perch-choice-tick" aria-hidden="true">✓</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>

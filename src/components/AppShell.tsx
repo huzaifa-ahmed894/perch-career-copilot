@@ -111,6 +111,7 @@ export function AppShell() {
       {!needsOnboarding && (
         <aside className="perch-side hidden md:flex">
           <button type="button" onClick={() => setActivePage('dashboard')} className="perch-logo">
+            <img src="/perch-icon-dark.svg" alt="" width="38" height="38" />
             Perch<i aria-hidden="true" />
           </button>
 
@@ -147,6 +148,7 @@ export function AppShell() {
             <span
               className={`${needsOnboarding ? '' : 'md:hidden'} font-heading text-lg font-bold tracking-tight text-[var(--perch-ink)] whitespace-nowrap shrink-0`}
             >
+              <img src="/perch-icon.svg" alt="" width="26" height="26" className="inline-block align-middle mr-2" />
               Perch
             </span>
             <span

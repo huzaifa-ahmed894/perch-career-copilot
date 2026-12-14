@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
  */
 const SPRITE = { ax: 460, ay: 205, w: 1001, h: 609, fly: 14 };
 const BRANCH = { x: 615, y: 395, w: 665 };
+const FEET = { x: 935, y: 572 }; // where the toes grip the branch
 const LAND_EYES: [number, number][] = [[561,258],[571,254],[581,250],[590,249],[601,248],[610,248],[619,247],[628,246],[637,246],[645,244],[654,243],[662,242],[670,241],[678,240],[686,239],[693,238],[702,238],[712,239],[722,242],[734,246],[748,250],[763,254],[778,256],[794,258],[812,259],[830,261],[847,264],[861,271],[874,279],[882,289],[886,298],[887,305],[888,309],[888,309],[890,307],[892,303],[896,296],[902,289],[907,281],[912,274],[917,266],[922,259],[926,253],[930,248],[936,240]];
 
 /** [section id, how far through it, x (0–1 of screen), y (0–1), size] */
@@ -98,6 +99,7 @@ export function BirdFlight() {
     let tilt = 0;
     let phase = 0;
     let hop = 0;
+    let over = false;
     let prevScroll = window.scrollY;
     let prevTime = performance.now();
     let raf = 0;
@@ -139,9 +141,11 @@ export function BirdFlight() {
       if (!branch || !keys.length) return;
       const k = branch.width / BRANCH.w; // screen px per video px
       const spriteK = k / 0.8; // sprites were exported at 80%
+      // The sprite is drawn 1.25× the branch's scale, so measure from the feet:
+      // that keeps the toes on the branch whatever the bird's size.
       const eyeOnPerch = (i: number) => ({
-        x: branch.left + (LAND_EYES[i][0] - BRANCH.x) * k,
-        y: branch.top + (LAND_EYES[i][1] - BRANCH.y) * k,
+        x: branch.left + (FEET.x - BRANCH.x + (LAND_EYES[i][0] - FEET.x) * 1.25) * k,
+        y: branch.top + (FEET.y - BRANCH.y + (LAND_EYES[i][1] - FEET.y) * 1.25) * k,
       });
 
       const q = reduced ? 1 : clamp((sy - landStart) / (maxScroll - landStart));
@@ -180,13 +184,24 @@ export function BirdFlight() {
         const p = eyeOnPerch(n);
         bx = p.x; by = p.y; bz = 1; face = 1; tilt = 0;
         const perched = n === land.length - 1;
-        if (perched && !reduced && hop <= 0 && Math.hypot(pointer.x - p.x + 30 * k, pointer.y - p.y - 90 * k) < 170 * k) {
+        const hovered = perched && Math.hypot(pointer.x - p.x + 30 * k, pointer.y - p.y - 90 * k) < 170 * k;
+        if (hovered && !over && !reduced && hop <= 0) {
           hop = 1;
           for (let s = 0; s < 18; s++) spark(p.x, p.y, s % 2 ? '#FF7A1F' : '#3D63FF', 6, 5);
         }
-        if (hop > 0) hop -= dt * 1.6;
-        const lift = perched && hop > 0 ? Math.sin((1 - hop) * Math.PI) * 26 : 0;
-        draw(land[n], p.x, p.y - lift, spriteK, 1, 0);
+        over = hovered;
+        hop = Math.max(0, hop - dt * 1.6);
+        // A bounce on the spot: crouch, stretch, settle. Scaling around the toes
+        // keeps the feet gripping the branch.
+        const bounce = perched ? -Math.sin((1 - hop) * Math.PI * 3) * 0.08 * hop : 0;
+        const toeX = branch.left + (FEET.x - BRANCH.x) * k;
+        const toeY = branch.top + (FEET.y - BRANCH.y) * k;
+        ctx.save();
+        ctx.translate(toeX, toeY);
+        ctx.scale(1 - bounce * 0.5, 1 + bounce);
+        ctx.translate(-toeX, -toeY);
+        draw(land[n], p.x, p.y, spriteK, 1, 0);
+        ctx.restore();
         return;
       }
 

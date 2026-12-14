@@ -173,7 +173,9 @@ function dedupeSkills(skills: readonly string[] | undefined): Map<string, string
   if (!Array.isArray(skills)) return map;
   for (const item of skills) {
     if (typeof item !== 'string') continue;
-    const norm = normalizeSkill(item);
+    // "React development" and "React" are the same skill.
+    const core = item.replace(/\s+(development|programming|skills?|knowledge|experience|framework)\s*$/i, '');
+    const norm = normalizeSkill(core || item);
     if (!norm) continue;
     if (!map.has(norm)) {
       map.set(norm, item.trim());

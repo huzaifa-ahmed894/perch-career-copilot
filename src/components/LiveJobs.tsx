@@ -7,7 +7,7 @@ import {
   type StoredMatchDoc,
 } from '../lib/collections';
 import type { ExperienceLevel } from '../../shared/cv';
-import { SEARCHES_PER_WINDOW, type LiveJob, type LiveSearchResponse } from '../shared/jobSearch';
+import { SEARCHES_PER_WINDOW, canScore, type LiveJob, type LiveSearchResponse } from '../shared/jobSearch';
 import { computeMatch } from '../shared/matching';
 import { JOB_LIMITS, sanitizeJobSeniority, sanitizeParsedJob } from '../shared/jobs';
 
@@ -68,7 +68,7 @@ function mailHref(job: LiveJob): string {
 export function LiveJobs(props: LiveJobsProps) {
   const { uid, roles, city, skills, experienceLevel, hasCv, savedUrls, onSaved } = props;
   const signature = JSON.stringify([roles, city, skills, experienceLevel]);
-  const cacheKey = `perch-live-jobs:${uid}:${signature}`;
+  const cacheKey = `perch-live-jobs:v3:${uid}:${signature}`;
   const [result, setResult] = useState<LiveSearchResponse | null>(() => readCache(cacheKey));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,12 +139,14 @@ export function LiveJobs(props: LiveJobsProps) {
     setSavingId(job.id);
     setError(null);
     try {
+      const scored = canScore(job);
       const parsed = sanitizeParsedJob({
         title: job.title,
         company: job.company,
         location: job.location,
         seniority: job.seniority,
-        requiredSkills: job.requiredSkills,
+        requiredSkills: scored ? job.requiredSkills : [],
+        niceToHaveSkills: scored ? job.niceToHaveSkills : [],
         applyMethod: job.email ? 'email' : 'link',
         applyEmail: job.email,
         applyUrl: job.url.length <= JOB_LIMITS.APPLY_URL_MAX ? job.url : null,
@@ -155,8 +157,8 @@ export function LiveJobs(props: LiveJobsProps) {
         { skills, experienceLevel, targetRoles: roles },
         {
           title: job.title,
-          requiredSkills: job.requiredSkills,
-          niceToHaveSkills: [],
+          requiredSkills: parsed.requiredSkills,
+          niceToHaveSkills: parsed.niceToHaveSkills,
           seniority: sanitizeJobSeniority(job.seniority),
         },
       );
@@ -241,6 +243,21 @@ export function LiveJobs(props: LiveJobsProps) {
       {!loading &&
         result?.jobs.map((job) => {
           const saved = savedIds.includes(job.id) || savedUrls.includes(job.url);
+          const scored = canScore(job);
+          const strengths = [
+            ...(job.matchedSkills.length ? [`You have: ${job.matchedSkills.join(', ')}`] : []),
+            ...job.reasons,
+          ];
+          const gaps = [
+            ...(job.missingSkills.length ? [`Not in your CV: ${job.missingSkills.join(', ')}`] : []),
+            ...(job.gaps ?? []),
+          ];
+          const mode = {
+            remote: 'Remote',
+            hybrid: 'Hybrid',
+            onsite: 'On-site',
+            unspecified: 'Remote or on-site not stated',
+          }[job.workMode ?? 'unspecified'];
           return (
             <article key={job.id} className="perch-card p-5 sm:p-6 space-y-3">
               <div className="flex items-start justify-between gap-4">
@@ -252,6 +269,7 @@ export function LiveJobs(props: LiveJobsProps) {
                     {[
                       job.company,
                       job.location,
+                      mode,
                       job.salaryText,
                       job.postedAt && `Posted ${new Date(job.postedAt).toLocaleDateString()}`,
                       `via ${job.publisher}`,
@@ -262,9 +280,13 @@ export function LiveJobs(props: LiveJobsProps) {
                       .join(' · ')}
                   </p>
                 </div>
-                {job.requiredSkills.length > 0 && (
+                {scored ? (
                   <span className="font-heading text-sm font-bold text-[var(--perch-accent)] tabular-nums whitespace-nowrap">
                     {job.score}% Match
+                  </span>
+                ) : (
+                  <span className="text-xs font-medium text-[var(--perch-ink-muted)] whitespace-nowrap">
+                    Not scored
                   </span>
                 )}
               </div>
@@ -274,16 +296,29 @@ export function LiveJobs(props: LiveJobsProps) {
                   {job.description}
                 </p>
               )}
-              {job.reasons.length > 0 && (
-                <ul className="text-sm text-[var(--perch-ink)] list-disc pl-5 space-y-0.5">
-                  {job.reasons.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-              )}
-              {job.missingSkills.length > 0 && (
-                <p className="text-xs text-[var(--perch-warn)]">
-                  Also asks for: {job.missingSkills.join(', ')}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { title: 'Your strengths', items: strengths, tone: 'var(--perch-accent)', none: 'None clearly shown for this post.' },
+                  { title: 'Your weaknesses', items: gaps, tone: 'var(--perch-warn)', none: 'No gaps found in what the post says.' },
+                ].map((box) => (
+                  <div key={box.title} className="rounded-[14px] bg-[var(--perch-bg)] p-3 space-y-1">
+                    <h4 className="text-xs font-bold" style={{ color: box.tone }}>{box.title}</h4>
+                    {box.items.length ? (
+                      <ul className="text-xs text-[var(--perch-ink)] list-disc pl-4 space-y-0.5">
+                        {box.items.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-xs text-[var(--perch-ink-muted)]">{box.none}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {!scored && (
+                <p className="text-xs text-[var(--perch-ink-muted)]">
+                  The job site gave too little detail for a fair score. Open the post, copy the full
+                  text and use “Paste a job post”.
                 </p>
               )}
               {job.warnings.length > 0 && (

@@ -175,3 +175,25 @@
 @keyframes perch-float { 50% { translate: -14px 18px; } }
 
 @media (max-width: 640px) { .perch-ring { width: 76px; } .perch-ring span { font-size: 1.1rem; } }
+
+/* Interview setup choices */
+.perch-app .perch-choice { position: relative; display: flex; align-items: center; gap: 14px; text-align: left; padding: 16px 42px 16px 16px; border-radius: 22px; border: 2px solid var(--perch-border); background: var(--perch-bg); color: var(--perch-ink); cursor: pointer; transition: translate .2s, box-shadow .2s, border-color .2s, background-color .25s, color .25s; }
+.perch-app .perch-choice:hover { translate: 0 -3px; border-color: var(--perch-accent); box-shadow: 0 10px 24px rgba(16, 27, 69, .12); }
+.perch-app .perch-choice[aria-pressed='true'] { background: #101B45; border-color: #101B45; color: #FBF6EA; box-shadow: 0 6px 0 var(--perch-pop); }
+.perch-choice-badge { flex: none; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--perch-accent) 13%, transparent); color: var(--perch-accent); font: 800 1.05rem 'Bricolage Grotesque', sans-serif; transition: rotate .3s, background-color .25s; }
+.perch-choice:hover .perch-choice-badge { rotate: -6deg; }
+.perch-choice[aria-pressed='true'] .perch-choice-badge { background: #FF7A1F; color: #101B45; }
+.perch-choice-title { display: block; font-weight: 700; font-size: .95rem; }
+.perch-choice-hint { display: block; font-size: .75rem; opacity: .7; margin-top: 2px; }
+.perch-choice-tick { position: absolute; right: 14px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 99px; background: #FF7A1F; color: #101B45; font-size: .75rem; font-weight: 800; scale: 0; transition: scale .3s cubic-bezier(.3, 1.6, .5, 1); }
+.perch-choice[aria-pressed='true'] .perch-choice-tick { scale: 1; }
+.perch-bars { display: flex; align-items: center; gap: 3px; height: 16px; margin-top: 8px; }
+.perch-bars i { width: 3px; height: 30%; border-radius: 3px; background: var(--perch-pop); }
+.perch-choice[aria-pressed='true'] .perch-bars i { animation: perch-bar .9s ease-in-out infinite alternate; }
+.perch-bars i:nth-child(2n) { height: 70%; animation-delay: -.3s; }
+.perch-bars i:nth-child(3n) { height: 100%; animation-delay: -.6s; }
+@keyframes perch-bar { to { height: 20%; } }
+@media (prefers-reduced-motion: reduce) { .perch-choice .perch-bars i { animation: none; } }
+.perch-logo { align-items: center !important; }
+.perch-logo img { margin-right: 4px; }
+.perch-logo i { align-self: flex-end; margin-bottom: 6px; }

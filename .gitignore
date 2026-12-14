@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+perch-icon.svg
+perch-logo-for-dark.svg
+perch-logo.svg

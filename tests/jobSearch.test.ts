@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractEmail, fetchListings, pickAcrossRoles } from '../src/shared/jobSearch';
+import { extractEmail, fetchListings, pickAcrossRoles, detectWorkMode } from '../src/shared/jobSearch';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -31,6 +31,13 @@ describe('live job search', () => {
     const roles = pickAcrossRoles(list, ['a', 'b', 'c']).map((l) => l.searchedRole);
     expect(roles).toHaveLength(5);
     expect(new Set(roles).size).toBe(3);
+  });
+
+  it('only reports a work mode the post states', () => {
+    expect(detectWorkMode('This is a remote role')).toBe('remote');
+    expect(detectWorkMode('On-site in Lahore')).toBe('onsite');
+    expect(detectWorkMode('Hybrid, two days remote')).toBe('hybrid');
+    expect(detectWorkMode('React developer wanted')).toBe('unspecified');
   });
 
   it('ignores no-reply addresses', () => {

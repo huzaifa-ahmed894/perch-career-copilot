@@ -123,7 +123,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       {/* Page Header */}
       <section className="perch-hero">
         <div className="space-y-2 min-w-0">
-          <h1 className="text-3xl sm:text-5xl">Welcome back, {firstName}</h1>
+          <h1 className="text-3xl sm:text-5xl">Welcome, {firstName}</h1>
           <p>
             {profile?.targetRoles.length
               ? `Preparing for: ${profile.targetRoles.join(' · ')}`

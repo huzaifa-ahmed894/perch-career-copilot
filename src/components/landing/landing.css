@@ -203,3 +203,8 @@ html.pl-scroll { scroll-behavior: smooth; }
   .pl-reveal, .pl-word > span { opacity: 1; transform: none; }
   .pl-caption span { clip-path: none; }
 }
+
+.pl-logo { align-items: center; }
+.pl-logo img { margin-right: 5px; }
+.pl-logo i { align-self: flex-end; margin-bottom: 9px; }
+.pl-perch footer { display: flex; align-items: center; gap: 8px; }
