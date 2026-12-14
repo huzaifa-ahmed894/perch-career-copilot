@@ -31,3 +31,7 @@ def test_scam_rules_match_app_cases():
     cases = json.loads((pathlib.Path(__file__).parents[2] / "tests/scam_cases.json").read_text())
     bad = [(c["id"], c["expectedRisk"]) for c in cases if tools.scam_flags(c["text"])["risk"] != c["expectedRisk"]]
     assert not bad
+
+def test_secret_required(monkeypatch):
+    monkeypatch.setenv("AGENT_SECRET", "s3cret")
+    assert TestClient(main.app).get("/history/thread-123").status_code == 401

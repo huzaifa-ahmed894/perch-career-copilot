@@ -27,7 +27,8 @@ if msg := st.chat_input("Ask about jobs, scams or interviews"):
     agent, tools, reply = "", [], ""
     with st.status("Supervisor is routing...") as status:
         try:
-            with httpx.stream("POST", f"{API}/chat/stream", json={"message": msg, "thread_id": s.thread}, timeout=90) as r:
+            with httpx.stream("POST", f"{API}/chat/stream", json={"message": msg, "thread_id": s.thread}, timeout=90,
+                              headers={"X-Agent-Secret": os.getenv("AGENT_SECRET", "")}) as r:
                 r.raise_for_status()
                 for line in r.iter_lines():
                     if not line.startswith("data: "):

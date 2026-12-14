@@ -1244,6 +1244,7 @@ async function startServer() {
   });
 
   const agentUrl = process.env.AGENT_SERVICE_URL || 'http://127.0.0.1:8000';
+  const agentAuth = { 'X-Agent-Secret': process.env.AGENT_SECRET || '' };
   const agentThread = (uid: unknown) => `user-${hashUserKey(String(uid)).slice(0, 40)}`;
 
   app.all('/api/agent/history', requireUser, async (req, res) => {
@@ -1252,7 +1253,7 @@ async function startServer() {
       return;
     }
     try {
-      const upstream = await fetch(`${agentUrl}/history/${agentThread(res.locals.userUid)}`, { method: req.method });
+      const upstream = await fetch(`${agentUrl}/history/${agentThread(res.locals.userUid)}`, { method: req.method, headers: agentAuth, signal: AbortSignal.timeout(90_000) });
       res.status(upstream.status).json(await upstream.json());
     } catch {
       res.status(502).json({ error: 'The agent service is unavailable.' });
@@ -1269,7 +1270,7 @@ async function startServer() {
     try {
       const upstream = await fetch(`${agentUrl}/chat/stream`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...agentAuth },
         // The thread comes from the verified user id, so users only reach their own history
         body: JSON.stringify({ message, thread_id: agentThread(res.locals.userUid), profile: String(profile ?? '').slice(0, 1500) }),
         signal: AbortSignal.timeout(90_000),

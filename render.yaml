@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: perch-agent
+    runtime: python
+    plan: free
+    rootDir: agent-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: JOOBLE_API_KEY
+        sync: false
+      - key: AGENT_SECRET
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+  - type: web
+    name: perch-web
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: "22.20.0" }
+      - { key: NODE_ENV, value: production }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: JOOBLE_API_KEY, sync: false }
+      - { key: RAPIDAPI_KEY, sync: false }
+      - { key: APP_URL, sync: false }
+      - { key: AGENT_SERVICE_URL, sync: false }
+      - { key: AGENT_SECRET, sync: false }
